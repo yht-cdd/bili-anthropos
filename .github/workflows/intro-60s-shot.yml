@@ -1,6 +1,8 @@
 name: intro-60s-shot
 on:
   workflow_dispatch:
+on:
+  workflow_dispatch:
 jobs:
   shot:
     runs-on: ubuntu-latest
