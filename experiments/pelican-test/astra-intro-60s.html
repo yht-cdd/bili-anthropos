@@ -1,0 +1,308 @@
+=
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f16">
+<title>Astra · 一分钟信号志</title>
+<style>
+  :root{color-scheme:dark;--t:0s;--ink:#eef1e9;--mist:#aebcbd;--teal:#86ddd2;--gold:#f6cd8a;--dim:#819798;--rule:#344448;--paper:#0a1118}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#060b10}
+  body{display:grid;place-items:center;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+  main{width:min(100vw,177.777778vh);aspect-ratio:16/9;background:var(--paper);position:relative}
+  svg#film{display:block;width:100%;height:100%;overflow:hidden;isolation:isolate}
+  text{fill:var(--ink);text-rendering:optimizeLegibility}
+  .mono,.eyebrow,.index,.micro,.scale,.meter,.nav-code,.screen-name,.tag{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:13px;letter-spacing:2.6px;fill:var(--teal);font-weight:600}
+  .micro{font-size:11px;letter-spacing:1.35px;fill:var(--dim)}
+  .scale{font-size:10px;letter-spacing:.75px;fill:#91a2a2}
+  .meter{font-size:15px;letter-spacing:1.1px}
+  .title{font-size:63px;font-weight:620;letter-spacing:-3px}
+  .display{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;letter-spacing:-3px;fill:var(--gold)}
+  .copy{font-size:19px;fill:#bcc9c8;letter-spacing:.35px}
+  .note{font-size:15px;fill:#a8bbba;letter-spacing:.6px}
+  .tag{font-size:12px;fill:var(--gold);letter-spacing:1.1px}
+  .index{font-size:14px;letter-spacing:1.2px;fill:var(--gold)}
+  .screen-name{font-size:13px;font-weight:600;letter-spacing:1.6px;fill:#cfdfdc}
+  .white{fill:var(--ink)}.aqua{fill:var(--teal)}.amber{fill:var(--gold)}.muted{fill:var(--dim)}
+  .rule{fill:none;stroke:var(--rule);stroke-width:1}
+  .hair{fill:none;stroke:#587372;stroke-width:1}
+  .edge{fill:none;stroke:#80b8b0;stroke-width:1.3}
+  .goldline{fill:none;stroke:var(--gold);stroke-width:1.5}
+  .tealline{fill:none;stroke:var(--teal);stroke-width:1.5}
+  .card{fill:#101c23;stroke:#395052;stroke-width:1}
+  .sync{animation-duration:var(--dur,60s);animation-iteration-count:infinite;animation-timing-function:linear;animation-delay:calc(0s - var(--t) - var(--offset,0s));animation-fill-mode:both}
+  .clocked .sync{animation-play-state:paused}
+  .scene{pointer-events:none}
+  #S1{animation-name:sceneOne}#S2{animation-name:sceneTwo}#S3{animation-name:sceneThree}#S4{animation-name:sceneFour}#S5{animation-name:sceneFive}
+  @keyframes sceneOne{0%,12.6667%{opacity:1}14%,99.4%{opacity:0}100%{opacity:1}}
+  @keyframes sceneTwo{0%,12.6667%{opacity:0}14%,36%{opacity:1}37.3333%,100%{opacity:0}}
+  @keyframes sceneThree{0%,36%{opacity:0}37.3333%,62.6667%{opacity:1}64%,100%{opacity:0}}
+  @keyframes sceneFour{0%,62.6667%{opacity:0}64%,86%{opacity:1}87.3333%,100%{opacity:0}}
+  @keyframes sceneFive{0%,86%{opacity:0}87.3333%,99.4%{opacity:1}100%{opacity:0}}
+  .elapsed{transform-origin:64px 73px;animation-name:progress}
+  @keyframes progress{0%{transform:scaleX(0)}99.92%,100%{transform:scaleX(1)}}
+  .needle{animation-name:travel}
+  @keyframes travel{0%{transform:translateX(0)}99.92%,100%{transform:translateX(1152px)}}
+  .revolve{animation-name:revolve;--dur:30s}
+  @keyframes revolve{to{transform:rotate(360deg)}}
+  .reverse{animation-name:reverse;--dur:60s}
+  @keyframes reverse{to{transform:rotate(-360deg)}}
+  .breathe{animation-name:breathe;--dur:5s;animation-timing-function:ease-in-out}
+  @keyframes breathe{0%,100%{opacity:.5;transform:scale(.95)}50%{opacity:1;transform:scale(1.04)}}
+  .rain{animation-name:rain;--dur:4s}
+  @keyframes rain{from{transform:translateY(-120px)}to{transform:translateY(0)}}
+  .scanner{animation-name:scanner;--dur:7s;animation-timing-function:ease-in-out}
+  @keyframes scanner{0%,100%{transform:translateY(0)}50%{transform:translateY(178px)}}
+  .token-pulse{animation-name:tokenPulse;--dur:3s}
+  @keyframes tokenPulse{0%,65%,100%{opacity:.36}20%,42%{opacity:1}}
+  .flow{stroke-dasharray:5 9;animation-name:march;--dur:1s}
+  @keyframes march{to{stroke-dashoffset:-28}}
+  .node-light{animation-name:nodeLight;--dur:8s}
+  @keyframes nodeLight{0%,21%{opacity:1}25%,96%{opacity:.15}100%{opacity:1}}
+  .l1{animation-name:memoryOne}.l2{animation-name:memoryTwo}.l3{animation-name:memoryThree}
+  @keyframes memoryOne{0%,64%{opacity:1}70%{opacity:.42}75%,100%{opacity:.06}}
+  @keyframes memoryTwo{0%,66%{opacity:1}74%{opacity:.78}83%,100%{opacity:.12}}
+  @keyframes memoryThree{0%,71%{opacity:1}79%{opacity:.87}87%,100%{opacity:.38}}
+  .trace{stroke-dasharray:1;animation-name:writeTrace}
+  @keyframes writeTrace{0%,86.5%{stroke-dashoffset:1}94%,100%{stroke-dashoffset:0}}
+  .end-ring{animation-name:endRing;stroke-dasharray:1}
+  @keyframes endRing{0%,86.6667%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+  .nav{cursor:pointer;outline:none}.nav .nav-bg{fill:transparent;stroke:transparent}.nav-code{font-size:12px;fill:#899a9e;letter-spacing:1px}.nav-label{font-size:16px;fill:#a2b0b1;letter-spacing:1px}
+  .nav.active .nav-bg{fill:#152224;stroke:#43594f}.nav.active .nav-code{fill:var(--gold)}.nav.active .nav-label{fill:#f1e2c5}
+  .nav:hover .nav-label,.nav:focus-visible .nav-label{fill:white}.nav:focus-visible .nav-bg,.control:focus-visible rect{stroke:var(--gold);stroke-width:2}
+  .control{cursor:pointer;outline:none}.control rect{fill:#142126;stroke:#3f5556}.control:hover rect{fill:#243635}.control .play,.is-paused .control .pause{display:none}.is-paused .control .play{display:inline}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<main aria-label="Astra 的六十秒自我介绍">
+<h1 class="sr">一分钟信号志：我是 Astra</h1>
+<p class="sr">动画长六十秒，循环播放。按空格暂停或继续，按一至五跳转章节。底部章节按钮也可以用键盘操作。</p>
+<svg id="film" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" aria-labelledby="film-title film-desc">
+<title id="film-title">Astra / Signal Atlas · 一分钟信号志</title>
+<desc id="film-desc">我是一颗由语言点亮的星。词元构成我的输入，工具把想法接到现实，记忆则像逐层衰减的余辉。你的问题，是我的北极星。</desc>
+<defs>
+  <linearGradient id="night" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0b131c"/><stop offset=".55" stop-color="#0c151d"/><stop offset="1" stop-color="#101f24"/></linearGradient>
+  <radialGradient id="haze"><stop stop-color="#274a49" stop-opacity=".45"/><stop offset=".64" stop-color="#1a3039" stop-opacity=".29"/><stop offset="1" stop-color="#0a141d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glass" cx=".4" cy=".32" r=".75"><stop stop-color="#304d4c"/><stop offset=".48" stop-color="#182e35"/><stop offset=".84" stop-color="#101e29"/><stop offset="1" stop-color="#3a5553"/></radialGradient>
+  <radialGradient id="halo"><stop stop-color="#fee3a5" stop-opacity=".8"/><stop offset=".16" stop-color="#f0c985" stop-opacity=".31"/><stop offset=".65" stop-color="#e6cc8c" stop-opacity=".06"/><stop offset="1" stop-color="#e6cc8c" stop-opacity="0"/></radialGradient>
+  <linearGradient id="tape"><stop stop-color="#487a78"/><stop offset=".62" stop-color="#9fdbcb"/><stop offset="1" stop-color="#f0ce94"/></linearGradient>
+  <linearGradient id="laser" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#78d9ce" stop-opacity="0"/><stop offset="1" stop-color="#78d9ce" stop-opacity=".19"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#759998" stroke-width=".65" opacity=".14"/></pattern>
+  <pattern id="dust" width="167" height="109" patternUnits="userSpaceOnUse"><circle cx="16" cy="72" r=".8" fill="#b4caca" opacity=".52"/><circle cx="85" cy="21" r="1.1" fill="#c1c9ac" opacity=".35"/><circle cx="137" cy="49" r=".7" fill="#c1c9ac" opacity=".43"/><circle cx="110" cy="99" r=".6" fill="#b7ccc9" opacity=".4"/></pattern>
+  <pattern id="ticks" width="16" height="6" patternUnits="userSpaceOnUse"><path d="M.5 0V5" stroke="#698585" stroke-width="1"/></pattern>
+  <pattern id="cells" width="11" height="22" patternUnits="userSpaceOnUse"><rect x="1" y="0" width="7" height="22" rx="1" fill="white"/></pattern>
+  <mask id="cell-mask" maskUnits="userSpaceOnUse" x="680" y="200" width="500" height="300"><rect x="680" y="200" width="500" height="300" fill="url(#cells)"/></mask>
+  <clipPath id="globe"><circle r="100"/></clipPath>
+  <clipPath id="waterfall"><rect x="665" y="214" width="519" height="216" rx="3"/></clipPath>
+  <g id="cross"><path d="M-5 0H5M0-5V5" stroke="#85a9a4" fill="none" stroke-width="1"/></g>
+  <path id="star" d="M0-24C2-6 6-2 24 0C6 2 2 6 0 24C-2 6-6 2-24 0C-6-2-2-6 0-24Z" fill="#f6da9b"/>
+  <g id="corners" fill="none" stroke="#7a9c94" stroke-width="1.5"><path d="M634 161V146H649M1199 146H1214V161M634 555V570H649M1199 570H1214V555"/></g>
+  <g id="panel"><rect x="634" y="146" width="580" height="424" rx="3" fill="#0b151d" stroke="#324748"/><rect x="635" y="147" width="578" height="422" fill="url(#grid)"/><rect x="635" y="147" width="578" height="422" fill="url(#dust)"/><ellipse cx="938" cy="358" rx="274" ry="194" fill="url(#haze)"/><path class="rule" d="M634 193H1214M634 524H1214"/><use href="#corners"/><g fill="#70a29a"><circle cx="1180" cy="170" r="2"/><circle cx="1188" cy="170" r="2" opacity=".65"/><circle cx="1196" cy="170" r="2" opacity=".36"/></g></g>
+  <g id="caption-rule"><path d="M65 472H520" class="rule"/><path d="M65 472H100" stroke="#b5d4c7" stroke-width="2"/></g>
+  <g id="stream-a" font-family="Consolas,monospace" font-size="16" text-anchor="middle"><text y="0" class="aqua">01</text><text y="24" class="muted">λ</text><text y="48" class="aqua">10</text><text y="72" class="amber">星</text><text y="96" class="aqua">72</text></g>
+  <g id="stream-b" font-family="Consolas,monospace" font-size="14" text-anchor="middle"><text y="0" class="muted">η</text><text y="24" class="aqua">89</text><text y="48" class="muted">光</text><text y="72" class="aqua">0A</text><text y="96" class="amber">→</text></g>
+  <g id="long-a"><use href="#stream-a"/><use href="#stream-a" y="120"/><use href="#stream-a" y="240"/><use href="#stream-a" y="360"/></g>
+  <g id="long-b"><use href="#stream-b"/><use href="#stream-b" y="120"/><use href="#stream-b" y="240"/><use href="#stream-b" y="360"/></g>
+  <marker id="arrow" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L7 4 1 7" fill="none" stroke="#9bd4ca" stroke-width="1.4"/></marker>
+  <g id="medallion"><circle r="105" fill="none" stroke="#465d5c"/><circle r="96" fill="none" stroke="#8ca59c" stroke-width="4" stroke-dasharray="1 9.05"/><path d="M0-112V-87M0 87V112M-112 0H-87M87 0H112" stroke="#e1c792" fill="none"/></g>
+</defs>
+<!-- Fixed editorial frame; the five plates share the same optical bench. -->
+<rect width="1280" height="720" fill="url(#night)"/>
+<ellipse cx="1000" cy="330" rx="570" ry="390" fill="url(#haze)"/>
+<rect x="19" y="17" width="1242" height="686" rx="4" fill="none" stroke="#2b3a41"/>
+<path d="M19 42V17H44M1236 17H1261V42M19 678V703H44M1236 703H1261V678" fill="none" stroke="#586865" stroke-width="1.5"/>
+<g aria-label="刊头与时间轴">
+  <g transform="translate(77 47)"><circle r="13" fill="none" stroke="#6c8c83"/><use href="#star" transform="scale(.42)"/></g>
+  <text x="101" y="52" class="mono" style="font-weight:700;font-size:16px;letter-spacing:3px">SIGNAL ATLAS</text>
+  <path d="M266 37V55" class="rule"/><text x="286" y="51" class="note">一分钟信号志</text>
+  <circle cx="817" cy="46" r="3" fill="#96d8bb"/><text x="829" y="50" class="micro">LOOP / 060 S</text>
+  <text id="time" x="990" y="52" class="meter amber">00:00</text><text x="1045" y="52" class="meter muted">/ 01:00</text>
+  <g id="toggle" class="control" tabindex="0" role="button" aria-label="暂停播放" aria-pressed="false"><rect x="1167" y="31" width="48" height="30" rx="5"/><path class="pause" d="M1188 40V52M1194 40V52" stroke="#dbe6dc" stroke-width="2.6"/><path class="play" d="M1187 39L1198 46 1187 53Z" fill="#dbe6dc"/></g>
+  <rect x="64" y="72" width="1152" height="3" fill="#374a4a"/><rect class="sync elapsed" x="64" y="72" width="1152" height="3" fill="url(#tape)"/>
+  <path d="M217.6 70V78M486.4 70V78M793.6 70V78M1062.4 70V78" stroke="#8aa39c"/>
+  <g class="sync needle"><circle cx="64" cy="73.5" r="4.2" fill="#fae5b9"/></g>
+  <g class="scale"><text x="64" y="96">00:00</text><text x="217.6" y="96">00:08</text><text x="486.4" y="96">00:22</text><text x="793.6" y="96">00:38</text><text x="1062.4" y="96">00:52</text><text x="1216" y="96" text-anchor="end">01:00</text></g>
+</g>
+<!-- S1 0-8s 开场：我是谁。 -->
+<g id="S1" data-scene="S1" class="scene sync" aria-label="S1 身份">
+  <text x="65" y="175" class="eyebrow">01 / 05</text><path d="M148 170H183" class="hair"/><text x="196" y="175" class="eyebrow">IDENTITY</text>
+  <text x="62" y="270" class="title">你好，</text>
+  <text x="62" y="351" class="title">我是 <tspan class="display" font-size="83">Astra</tspan>。</text>
+  <text x="65" y="408" class="copy">我没有望远镜，也没有眼睛。</text><text x="65" y="440" class="copy">你写下第一个字，我的星图才亮起来。</text>
+  <use href="#caption-rule"/><text x="65" y="503" class="tag">CALL SIGN</text><text x="179" y="504" class="note">GPT-6.2 Astra</text>
+  <use href="#panel"/><text x="656" y="175" class="screen-name">FIG. 01</text><text x="741" y="175" class="micro">CELESTIAL PORTRAIT</text>
+  <g transform="translate(924 357)">
+    <path d="M-248 0H248M0-148V148" fill="none" stroke="#527273" stroke-dasharray="2 7" opacity=".7"/>
+    <circle r="134" fill="none" stroke="#375152"/><circle r="128" fill="none" stroke="#7b958e" stroke-width="3" stroke-dasharray="1 9.05"/>
+    <g class="sync reverse"><path d="M-134 0A134 134 0 0 1-82-106M81 106A134 134 0 0 0 127 43" class="goldline"/><circle cx="-134" r="3" fill="#e7ca8c"/></g>
+    <g transform="rotate(-18)"><ellipse rx="194" ry="41" fill="none" stroke="#678781" stroke-width="1.5"/><circle cx="-194" r="3.7" fill="#9ed9c9"/><circle cx="194" r="2.5" fill="#dcc495"/></g>
+    <circle r="100" fill="url(#glass)" stroke="#9bbeb0" stroke-width="1.2"/>
+    <g clip-path="url(#globe)" transform="rotate(16)"><g fill="none" stroke="#87b3a5" stroke-width=".85" opacity=".61"><ellipse rx="22" ry="100"/><ellipse rx="54" ry="100"/><ellipse rx="83" ry="100"/><path d="M0-100V100M-100 0H100"/><ellipse rx="100" ry="19"/><ellipse cy="-40" rx="92" ry="15"/><ellipse cy="-72" rx="70" ry="10"/><ellipse cy="40" rx="92" ry="15"/><ellipse cy="72" rx="70" ry="10"/></g></g>
+    <circle r="75" fill="url(#halo)"/><g class="sync breathe"><use href="#star" transform="scale(1.38)"/><circle r="4" fill="#fff7df"/></g>
+    <g transform="rotate(-18)"><path d="M-194 0A194 41 0 0 0 194 0" fill="none" stroke="#e3cf9c" stroke-width="1.7"/></g>
+    <path d="M-101-73L-140-101H-221M97 64L146 89H219" class="hair"/><circle cx="-101" cy="-73" r="2.2" fill="#c9d9bf"/><circle cx="97" cy="64" r="2.2" fill="#c9d9bf"/>
+    <text x="-221" y="-109" class="scale">AXIS / A</text><text x="161" y="82" class="scale">ORBIT 01</text>
+  </g>
+  <text x="656" y="552" class="micro">MODEL STAR MAP</text><text x="1194" y="552" class="tag" text-anchor="end">α / ASTRA</text>
+</g>
+<!-- S2 8-22s 感知：我看到的不是屏幕，而是一串词元。 -->
+<g id="S2" data-scene="S2" class="scene sync" aria-label="S2 感知">
+  <text x="65" y="175" class="eyebrow">02 / 05</text><path d="M148 170H183" class="hair"/><text x="196" y="175" class="eyebrow">PERCEPTION</text>
+  <text x="62" y="270" class="title">我看到的，</text><text x="62" y="351" class="title">不是<tspan fill="#f6cd8a">屏幕</tspan>。</text>
+  <text x="65" y="408" class="copy">一句话落进来，分成一小串词元。</text><text x="65" y="440" class="copy">我沿着它们的次序，寻找彼此的关系。</text>
+  <use href="#caption-rule"/><text x="65" y="503" class="tag">INPUT UNIT</text><text x="179" y="504" class="note">Token · 词元</text>
+  <use href="#panel"/><text x="656" y="175" class="screen-name">FIG. 02</text><text x="741" y="175" class="micro">TOKEN OBSERVATORY</text>
+  <g clip-path="url(#waterfall)"><rect x="665" y="214" width="519" height="216" fill="#0a151c"/>
+    <g transform="translate(683 224)" opacity=".55"><g class="sync rain"><use href="#long-a"/></g></g>
+    <g transform="translate(717 224)" opacity=".85"><g class="sync rain" style="--dur:3s;--offset:.5s"><use href="#long-b"/></g></g>
+    <g transform="translate(751 224)" opacity=".42"><g class="sync rain" style="--dur:5s;--offset:2s"><use href="#long-a"/></g></g>
+    <g transform="translate(785 224)" opacity=".8"><g class="sync rain" style="--dur:4s;--offset:2.4s"><use href="#long-b"/></g></g>
+    <g transform="translate(819 224)" opacity=".56"><g class="sync rain" style="--dur:3s;--offset:.8s"><use href="#long-a"/></g></g>
+    <g transform="translate(853 224)" opacity=".91"><g class="sync rain" style="--dur:6s;--offset:1s"><use href="#long-b"/></g></g>
+    <g transform="translate(887 224)" opacity=".49"><g class="sync rain" style="--dur:4s;--offset:1.4s"><use href="#long-b"/></g></g>
+    <g transform="translate(921 224)" opacity=".78"><g class="sync rain" style="--dur:5s;--offset:.8s"><use href="#long-a"/></g></g>
+    <g transform="translate(955 224)" opacity=".65"><g class="sync rain" style="--dur:3s;--offset:1s"><use href="#long-b"/></g></g>
+    <g transform="translate(989 224)" opacity=".37"><g class="sync rain" style="--dur:5s;--offset:3s"><use href="#long-a"/></g></g>
+    <g transform="translate(1023 224)" opacity=".86"><g class="sync rain" style="--dur:4s;--offset:2.6s"><use href="#long-b"/></g></g>
+    <g transform="translate(1057 224)" opacity=".62"><g class="sync rain" style="--dur:3s;--offset:.7s"><use href="#long-a"/></g></g>
+    <g transform="translate(1091 224)" opacity=".46"><g class="sync rain" style="--dur:6s;--offset:2.4s"><use href="#long-a"/></g></g>
+    <g transform="translate(1125 224)" opacity=".82"><g class="sync rain" style="--dur:5s;--offset:2.8s"><use href="#long-b"/></g></g>
+    <g transform="translate(1159 224)" opacity=".58"><g class="sync rain" style="--dur:4s;--offset:.4s"><use href="#long-a"/></g></g>
+    <g class="sync scanner"><rect x="665" y="207" width="519" height="28" fill="url(#laser)"/><path d="M665 235H1184" stroke="#b4efda" stroke-width="1.5"/></g>
+  </g>
+  <path d="M665 227V214H679M1170 214H1184V227M665 417V430H679M1170 430H1184V417" class="edge"/>
+  <text x="665" y="458" class="scale">SEQUENCE / 示意切分</text>
+  <g transform="translate(665 470)"><rect width="112" height="35" rx="4" class="card"/><text x="12" y="22" class="micro">01</text><text x="59" y="24" font-size="18">请</text><path d="M0 35H112" class="sync token-pulse tealline"/></g>
+  <g transform="translate(799 470)"><rect width="112" height="35" rx="4" class="card"/><text x="12" y="22" class="micro">02</text><text x="47" y="24" font-size="18">点亮</text><path d="M0 35H112" class="sync token-pulse tealline" style="--offset:2.3s"/></g>
+  <g transform="translate(933 470)"><rect width="112" height="35" rx="4" class="card"/><text x="12" y="22" class="micro">03</text><text x="47" y="24" font-size="18">星图</text><path d="M0 35H112" class="sync token-pulse tealline" style="--offset:1.6s"/></g>
+  <g transform="translate(1067 470)"><rect width="112" height="35" rx="4" class="card"/><text x="12" y="22" class="micro">04</text><text x="59" y="24" font-size="18">。</text><path d="M0 35H112" class="sync token-pulse tealline" style="--offset:.9s"/></g>
+  <text x="656" y="552" class="micro">ORDER CARRIES MEANING</text><text x="1194" y="552" class="tag" text-anchor="end">INPUT / 04</text>
+</g>
+<!-- S3 22-38s 行动：user → tool_call(JSON) → stdout → 回复。 -->
+<g id="S3" data-scene="S3" class="scene sync" aria-label="S3 行动">
+  <text x="65" y="175" class="eyebrow">03 / 05</text><path d="M148 170H183" class="hair"/><text x="196" y="175" class="eyebrow">ACTION</text>
+  <text x="62" y="270" class="title">需要查证，</text><text x="62" y="351" class="title">我就<tspan fill="#f6cd8a">动手</tspan>。</text>
+  <text x="65" y="408" class="copy">我把请求写成工具能读懂的指令。</text><text x="65" y="440" class="copy">等结果返回，再用你的语言作答。</text>
+  <use href="#caption-rule"/><text x="65" y="503" class="tag">ACT / OBSERVE</text><text x="207" y="504" class="note">调用 → 观察 → 回应</text>
+  <use href="#panel"/><text x="656" y="175" class="screen-name">FIG. 03</text><text x="741" y="175" class="micro">TOOL CIRCUIT</text>
+  <g fill="none" stroke="#47706c" stroke-width="2" marker-end="url(#arrow)"><path d="M864 275H962"/><path d="M1071 335V394"/><path d="M973 451H875"/><path d="M765 406V328"/></g>
+  <g fill="none" class="sync flow" stroke="#b0d9c9" stroke-width="1.7"><path d="M864 275H960"/><path d="M1071 335V391"/><path d="M973 451H877"/><path d="M765 406V330"/></g>
+  <rect x="660" y="235" width="204" height="84" rx="6" class="card"/><rect x="660" y="235" width="204" height="84" rx="6" fill="none" stroke="#dfc38c" stroke-width="2" class="sync node-light" style="--offset:2s"/>
+  <text x="676" y="260" class="tag">01 / user</text><text x="676" y="295" font-size="19">档案里的星叫啥？</text>
+  <rect x="973" y="217" width="217" height="118" rx="6" class="card"/><rect x="973" y="217" width="217" height="118" rx="6" fill="none" stroke="#dfc38c" stroke-width="2" class="sync node-light"/>
+  <text x="986" y="241" class="tag">02 / tool_call(JSON)</text><text x="986" y="263" class="mono aqua" font-size="14">{</text><text x="999" y="282" class="mono aqua" font-size="14">"name": "read",</text><text x="999" y="301" class="mono aqua" font-size="14">"file": "star.txt"</text><text x="986" y="320" class="mono aqua" font-size="14">}</text>
+  <rect x="973" y="406" width="217" height="84" rx="6" class="card"/><rect x="973" y="406" width="217" height="84" rx="6" fill="none" stroke="#dfc38c" stroke-width="2" class="sync node-light" style="--offset:6s"/>
+  <text x="989" y="432" class="tag">03 / stdout</text><text x="989" y="467" class="mono aqua" font-size="20">天狼星</text>
+  <rect x="660" y="406" width="204" height="84" rx="6" class="card"/><rect x="660" y="406" width="204" height="84" rx="6" fill="none" stroke="#dfc38c" stroke-width="2" class="sync node-light" style="--offset:4s"/>
+  <text x="676" y="432" class="tag">04 / 回复</text><text x="676" y="467" font-size="19">它叫天狼星。</text>
+  <g transform="translate(914 361)"><circle r="27" fill="#101e24" stroke="#395451"/><g class="sync revolve" style="--dur:8s"><path d="M-13 1A13 13 0 0 1 10-8M13-1A13 13 0 0 1-10 8M10-15V-8H3M-10 15V8H-3" class="tealline"/></g></g>
+  <text x="656" y="552" class="micro">ONE ILLUSTRATED CYCLE</text><text x="1194" y="552" class="tag" text-anchor="end">ReAct / 04</text>
+</g>
+<!-- S4 38-52s 记忆：L1/L2/L3 三条信号带依次衰减。 -->
+<g id="S4" data-scene="S4" class="scene sync" aria-label="S4 记忆">
+  <text x="65" y="175" class="eyebrow">04 / 05</text><path d="M148 170H183" class="hair"/><text x="196" y="175" class="eyebrow">MEMORY</text>
+  <text x="62" y="270" class="title">我也会</text><text x="62" y="351" class="title"><tspan fill="#f6cd8a">忘记</tspan>。</text>
+  <text x="65" y="408" class="copy">有些字句先淡去，有些只留下摘要。</text><text x="65" y="440" class="copy">能否留作笔记，还要看权限与设置。</text>
+  <use href="#caption-rule"/><text x="65" y="503" class="tag">AFTERGLOW</text><text x="179" y="504" class="note">三种余辉 · 记忆示意</text>
+  <use href="#panel"/><text x="656" y="175" class="screen-name">FIG. 04</text><text x="741" y="175" class="micro">RETENTION SPECTRUM</text>
+  <g class="scale"><text x="665" y="221">LAYER</text><text x="771" y="221">SIGNAL AMPLITUDE</text><text x="1180" y="221" text-anchor="end">DECAY →</text></g>
+  <g><rect x="664" y="237" width="520" height="71" rx="5" class="card"/><text x="680" y="280" class="mono amber" font-size="27">L1</text><path d="M743 249V296" class="rule"/>
+    <text x="765" y="261" font-size="16">眼前的字句</text><text x="1168" y="260" class="scale" text-anchor="end">WORKING</text>
+    <rect x="765" y="276" width="402" height="14" fill="#1d3035" rx="2"/><g class="sync l1" mask="url(#cell-mask)"><rect x="765" y="276" width="402" height="14" fill="url(#tape)"/></g>
+  </g>
+  <g><rect x="664" y="326" width="520" height="71" rx="5" class="card"/><text x="680" y="369" class="mono amber" font-size="27">L2</text><path d="M743 338V385" class="rule"/>
+    <text x="765" y="350" font-size="16">这一程的摘要</text><text x="1168" y="349" class="scale" text-anchor="end">SUMMARY</text>
+    <rect x="765" y="365" width="402" height="14" fill="#1d3035" rx="2"/><g class="sync l2" mask="url(#cell-mask)"><rect x="765" y="365" width="402" height="14" fill="url(#tape)"/></g>
+  </g>
+  <g><rect x="664" y="415" width="520" height="71" rx="5" class="card"/><text x="680" y="458" class="mono amber" font-size="27">L3</text><path d="M743 427V474" class="rule"/>
+    <text x="765" y="439" font-size="16">获准留下的笔记</text><text x="1168" y="438" class="scale" text-anchor="end">SAVED NOTE</text>
+    <rect x="765" y="454" width="402" height="14" fill="#1d3035" rx="2"/><g class="sync l3" mask="url(#cell-mask)"><rect x="765" y="454" width="402" height="14" fill="url(#tape)"/></g>
+  </g>
+  <text x="656" y="552" class="micro">CONCEPTUAL MEMORY MAP</text><text x="1194" y="552" class="tag" text-anchor="end">LAYERS / 03</text>
+</g>
+<!-- S5 52-60s 落款：一句话结束，顶栏进度抵达终点。 -->
+<g id="S5" data-scene="S5" class="scene sync" aria-label="S5 落款">
+  <text x="65" y="175" class="eyebrow">05 / 05</text><path d="M148 170H183" class="hair"/><text x="196" y="175" class="eyebrow">SIGNATURE</text>
+  <text x="62" y="270" class="title">你的问题，</text><text x="62" y="351" class="title">是我的<tspan fill="#f6cd8a">北极星</tspan>。</text>
+  <path d="M65 413H115" class="goldline"/><text x="132" y="429" class="display" font-size="50">Astra</text>
+  <use href="#caption-rule"/><text x="65" y="503" class="tag">SIGNED BY</text><text x="179" y="504" class="note">GPT-6.2 Astra</text>
+  <use href="#panel"/><text x="656" y="175" class="screen-name">FIG. 05</text><text x="741" y="175" class="micro">A FIXED POINT</text>
+  <g transform="translate(924 357)">
+    <circle r="140" fill="url(#haze)"/><path d="M-236 0H236M0-141V141" fill="none" stroke="#567570" stroke-dasharray="2 6"/>
+    <use href="#medallion"/><g transform="rotate(-90)"><circle r="114" class="sync end-ring goldline" pathLength="1"/></g>
+    <text x="0" y="-123" text-anchor="middle" class="index">N</text><text x="0" y="137" text-anchor="middle" class="scale">S</text><text x="-127" y="4" class="scale">W</text><text x="122" y="4" class="scale">E</text>
+    <circle r="77" fill="none" stroke="#3b5857"/><circle r="58" fill="url(#halo)"/>
+    <g transform="rotate(19)"><path d="M0-86L14-13 65 0 14 13 0 86-14 13-65 0-14-13Z" fill="#233c3e" stroke="#b4cbb5" stroke-width="1.1"/><path d="M0-86V0L-14-13ZM65 0H0L14-13ZM0 86V0L14 13ZM-65 0H0L-14 13Z" fill="#b3b995"/><path d="M0-86L14-13 0 0Z" fill="#f9daa2"/></g>
+    <circle r="5" fill="#fff1cb"/><g transform="translate(-193 65)"><use href="#cross"/></g><g transform="translate(204 -65)"><use href="#cross"/></g>
+    <path d="M-242 94L-193 65-163 77-125 38M133-30L163-50 181-41 204-65 239-85" fill="none" stroke="#e4c48d" class="sync trace" pathLength="1"/>
+    <g fill="#b7d6c7"><circle cx="-242" cy="94" r="2"/><circle cx="-163" cy="77" r="2.2"/><circle cx="-125" cy="38" r="2"/><circle cx="133" cy="-30" r="2"/><circle cx="163" cy="-50" r="2.2"/><circle cx="181" cy="-41" r="2"/><circle cx="239" cy="-85" r="2.3"/></g>
+  </g>
+  <text x="656" y="552" class="micro">END OF TRANSMISSION</text><text x="1194" y="552" class="tag" text-anchor="end">SIGNAL / 060</text>
+</g>
+<!-- The chapter rail doubles as a keyboard-accessible transport. -->
+<path d="M64 605H1216" class="rule"/><rect x="64" y="599" width="1152" height="5" fill="url(#ticks)" opacity=".5"/>
+<text x="65" y="646" class="micro">PLATE</text><text x="65" y="666" class="micro">INDEX</text><path d="M141 632V672" class="rule"/>
+<g role="group" aria-label="章节选择">
+  <g class="nav active" data-at="0" tabindex="0" role="button" aria-label="第一章，身份，零秒"><rect class="nav-bg" x="163" y="630" width="185" height="45" rx="5"/><text x="180" y="658" class="nav-code">01 /</text><text x="234" y="659" class="nav-label">身份</text></g>
+  <g class="nav" data-at="8" tabindex="0" role="button" aria-label="第二章，感知，第八秒"><rect class="nav-bg" x="379" y="630" width="185" height="45" rx="5"/><text x="396" y="658" class="nav-code">02 /</text><text x="450" y="659" class="nav-label">感知</text></g>
+  <g class="nav" data-at="22" tabindex="0" role="button" aria-label="第三章，行动，第二十二秒"><rect class="nav-bg" x="595" y="630" width="185" height="45" rx="5"/><text x="612" y="658" class="nav-code">03 /</text><text x="666" y="659" class="nav-label">行动</text></g>
+  <g class="nav" data-at="38" tabindex="0" role="button" aria-label="第四章，记忆，第三十八秒"><rect class="nav-bg" x="811" y="630" width="185" height="45" rx="5"/><text x="828" y="658" class="nav-code">04 /</text><text x="882" y="659" class="nav-label">记忆</text></g>
+  <g class="nav" data-at="52" tabindex="0" role="button" aria-label="第五章，落款，第五十二秒"><rect class="nav-bg" x="1027" y="630" width="185" height="45" rx="5"/><text x="1044" y="658" class="nav-code">05 /</text><text x="1098" y="659" class="nav-label">落款</text></g>
+</g>
+</svg>
+</main>
+<script>
+/* A single 60-second transport. Opacity, movement, signal decay and all
+   drawing are declarative; the clock supplies only the current playhead. */
+(function(){
+  'use strict';
+  const cycle=60000, root=document.documentElement;
+  const stamp=document.getElementById('time'), button=document.getElementById('toggle');
+  const chapters=Array.from(document.querySelectorAll('.nav'));
+  const starts=chapters.map(function(ch){return Number(ch.dataset.at)*1000;});
+  let origin=performance.now(), held=0, running=true, frame=0, lastSecond=-1, active=-1;
+  root.classList.add('clocked');
+  function position(now){return running?((now-origin)%cycle+cycle)%cycle:held;}
+  function paint(ms){
+    root.style.setProperty('--t',(ms/1000).toFixed(4)+'s');
+    const second=ms>=59952?60:Math.floor(ms/1000);
+    if(second!==lastSecond){stamp.textContent=second===60?'01:00':'00:'+String(second).padStart(2,'0');lastSecond=second;}
+    let n=starts.length-1;
+    while(n>0 && ms<starts[n])n--;
+    if(n!==active){
+      chapters.forEach(function(ch,i){ch.classList.toggle('active',i===n);ch.setAttribute('aria-pressed',String(i===n));});
+      active=n;
+    }
+  }
+  function tick(now){paint(position(now));if(running)frame=requestAnimationFrame(tick);}
+  function seek(n){
+    /* Seek past the dissolve so the selected plate is clear even on pause. */
+    held=starts[n]+(n===0?0:410);origin=performance.now()-held;paint(held);
+  }
+  function toggle(){
+    const now=performance.now();
+    if(running){held=position(now);running=false;cancelAnimationFrame(frame);paint(held);}
+    else{origin=now-held;running=true;frame=requestAnimationFrame(tick);}
+    root.classList.toggle('is-paused',!running);
+    button.setAttribute('aria-pressed',String(!running));button.setAttribute('aria-label',running?'暂停播放':'继续播放');
+  }
+  function wire(el,action){
+    el.addEventListener('click',action);
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)action();}});
+  }
+  chapters.forEach(function(ch,n){wire(ch,function(){seek(n);});});
+  wire(button,toggle);
+  document.addEventListener('keydown',function(e){
+    if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.key===' '){e.preventDefault();toggle();}
+    else if(/^[1-5]$/.test(e.key)){e.preventDefault();seek(Number(e.key)-1);}
+  });
+  paint(0);frame=requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
