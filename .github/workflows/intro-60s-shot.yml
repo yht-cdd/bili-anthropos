@@ -1,0 +1,23 @@
+name: intro-60s-shot
+on:
+  workflow_dispatch:
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 chromium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq chromium
+        - name: 多时间点截图（0/8/22/38/52s）
+        run: |
+          cd experiments/pelican-test
+          BIN=$(command -v chromium || command -v chromium-browser)
+          for t in 500 9000 24000 40000 54000; do
+            "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=$t --screenshot=intro-$t.png "file://$PWD/astra-intro-60s.html" 2>/dev/null
+          done
+          ls -la intro-*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-shots
+          path: experiments/pelican-test/intro-*.png
