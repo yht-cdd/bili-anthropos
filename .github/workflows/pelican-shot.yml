@@ -30,9 +30,19 @@ jobs:
             "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=$t --screenshot=intro-$t.png "file://$PWD/astra-intro-60s.html" 2>/dev/null
           done
           ls -la intro-*.png
+
+      - name: 20时代 React 版多时点截图
+        run: |
+          cd experiments/pelican-test
+          BIN=$(command -v chromium || command -v chromium-browser)
+          for t in 6000 18000 36000 54000 60000; do
+            "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=$t --screenshot=p20-$t.png "file://$PWD/pelican20-react.jsx" 2>/dev/null || true
+          done
+          ls -la p20-*.png || true
       - uses: actions/upload-artifact@v4
         with:
           name: shots
           path: |
             experiments/pelican-test/*.png
             experiments/pelican-test/intro-*.png
+            experiments/pelican-test/p20-*.png
