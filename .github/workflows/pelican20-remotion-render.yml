@@ -1,0 +1,39 @@
+name: pelican20-remotion-render
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: 安装依赖
+        working-directory: experiments/pelican-test
+        run: |
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund remotion@4.0.547 @remotion/cli@4.0.547 react@18.3.1 react-dom@18.3.1
+      - name: 拆分为 Remotion 工程
+        working-directory: experiments/pelican-test
+        run: |
+          # 模型把多文件写在一个 jsx 里；用 esbuild 拆不现实，直接复制为入口并修 import
+          cp pelican20-react.jsx src.jsx
+          # 去掉重复的 import/export registerRoot 行(模型输出里 import 出现在中部,ESM 允许但 Remotion 需要入口唯一)
+          cat > index.js <<'JS'
+          import {registerRoot} from 'remotion';
+          import * as src from './src.jsx';
+          const Root = src.Root || src.default;
+          registerRoot(Root);
+JS
+          echo "module.exports={}" >/dev/null
+      - name: 尝试渲染
+        working-directory: experiments/pelican-test
+        run: |
+          npx remotion render index.js PelicanTest out/p20.mp4 --codec=h264 --crf=20 2>&1 | tail -20 || echo "RENDER_FAILED"
+          ls -la out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p20-render, path: experiments/pelican-test/out/, if-no-files-found: warn}
