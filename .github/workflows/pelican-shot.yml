@@ -62,11 +62,10 @@ jobs:
       - name: 生成入口并渲染
         working-directory: experiments/pelican-test
         run: |
-          cp pelican20-react.jsx src.jsx
-          printf "import {registerRoot} from 'remotion';\nimport * as src from './src.jsx';\nregisterRoot(src.Root || src.default);\n" > index.js
+          cd p20
           mkdir -p out
-          npx remotion render index.js PelicanTest out/p20.mp4 --codec=h264 --crf=20 2>&1 | tail -25 || echo RENDER_FAILED
+          npx remotion render src/index.jsx PelicanTest out/p20.mp4 --codec=h264 --crf=20 2>&1 | tail -25 || echo RENDER_FAILED
           ls -la out/ || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: p20-video, path: experiments/pelican-test/out/, if-no-files-found: warn}
+        with: {name: p20-video, path: experiments/pelican-test/p20/out/, if-no-files-found: warn}
