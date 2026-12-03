@@ -46,3 +46,27 @@ jobs:
             experiments/pelican-test/*.png
             experiments/pelican-test/intro-*.png
             experiments/pelican-test/p20-*.png
+
+  render20:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: 安装 remotion
+        working-directory: experiments/pelican-test
+        run: |
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund remotion@4.0.547 @remotion/cli@4.0.547 react@18.3.1 react-dom@18.3.1
+      - name: 生成入口并渲染
+        working-directory: experiments/pelican-test
+        run: |
+          cp pelican20-react.jsx src.jsx
+          printf "import {registerRoot} from 'remotion';\nimport * as src from './src.jsx';\nregisterRoot(src.Root || src.default);\n" > index.js
+          mkdir -p out
+          npx remotion render index.js PelicanTest out/p20.mp4 --codec=h264 --crf=20 2>&1 | tail -25 || echo RENDER_FAILED
+          ls -la out/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p20-video, path: experiments/pelican-test/out/, if-no-files-found: warn}
