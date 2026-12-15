@@ -10,7 +10,7 @@ fs.mkdirSync('out',{recursive:true});
 const save=(file,b)=>fs.writeFileSync('out/'+file,b);
 try{
   await p.goto(pathToFileURL('dist/Nanting.html').href);await p.waitForFunction(()=>window.atelier,null,{timeout:90000});
-  const t1=clock(),log=[];
+  await p.evaluate(()=>document.fonts.ready);const t1=clock(),log=[];
   const check=()=>p.evaluate(()=>{
     const c=document.createElement('canvas');c.width=80;c.height=60;const ctx=c.getContext('2d');ctx.drawImage(document.querySelector('#stage'),0,0,80,60);
     const b=ctx.getImageData(0,0,80,60).data;
@@ -30,10 +30,12 @@ try{
   const start=(await check()).hash;await p.click('#sun');assert.notEqual((await check()).hash,start);await p.click('#sun');
   await p.evaluate(()=>{document.getElementById('ui').hidden=true;document.body.style.background='#eaece9'});
   await p.setViewportSize({width:1600,height:1450});
+  await p.waitForFunction(()=>document.querySelector('#stage').height===1450);
   for(const id of ['plan','axo']){
     await p.evaluate(i=>atelier.go(i),id);await shot(id,true);
   }
   await p.setViewportSize({width:1600,height:1066});
+  await p.waitForFunction(()=>document.querySelector('#stage').height===1066);
   for(const id of ['living','dining','master','study','west','east','kitchen','bath','ensuite','terrace'])await shot(id);
   const timing={loadSec:t1-t0,renderSec:log.reduce((s,i)=>s+i.sec,0),totalSec:clock()-t0,bytes:log.reduce((s,i)=>s+i.bytes,0),log,errors};
   save('timing.json',JSON.stringify(timing,null,2));assert.equal(errors.length,0);

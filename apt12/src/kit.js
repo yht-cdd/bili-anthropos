@@ -17,7 +17,7 @@ for(const [id,c] of Object.entries({wall:0xf1ede6,cream:0xf7f2e8,plinth:0xcfc4b6
 surface('oak',0xffffff,.45,0,'white_oak_veneer').color.multiplyScalar(1.33);
 surface('walnut',0xffd1ae,.42,0,'american_walnut_veneer');
 surface('ash',0xfff9f1,.59,0,'white_oak_veneer').color.multiplyScalar(1.72);
-surface('plank',0xd8edff,.49,0,'rectangular_parquet').color.multiply(new T.Color(2.05,2.4,3.25));
+surface('plank',0xffedff,.49,0,'rectangular_parquet').color.multiply(new T.Color(1.91,2.07,3.71));
 surface('marble',0xd4e0ff,.38,0,'marble_01').color.multiplyScalar(1.62);
 surface('tile',0xe4eeff,.53,0,'marble_01').color.multiplyScalar(1.05);
 for(const [id,col] of Object.entries({linen:0xe1d2bd,ivory:0xfff9ef,moss:0x949a83,taupe:0xa08b7c,rust:0xb26e4b,slate:0x505f64,bisque:0xc6b6aa,carpet:0xcdbda7})){
@@ -27,6 +27,7 @@ surface('brass',0xc1965c,.32,.74);surface('steel',0x9b9b94,.24,.86);surface('fra
 surface('screen',0x15181c,.16,.46);surface('white',0xfbf8f1,.21);surface('ceramic',0xa9aca3,.33);
 surface('mirror',0xbbc3c4,.09,.85);
 surface('glass',0x93b5bc,.14,.32,'',{opacity:.17,transparent:true,depthWrite:false,side:T.DoubleSide});
+surface('frost',0xd9e8ec,.69,.03,'',{opacity:.78,transparent:true,depthWrite:false,side:T.DoubleSide});
 surface('glow',0xfff1da,.33,0,'',{emissive:0xffd89f,emissiveIntensity:2.5});
 surface('veil',0xf4f1eb,.92,0,'',{transparent:true,opacity:.43,side:T.DoubleSide,depthWrite:false});
 export function group(p,name,x=0,y=0,z=0,rot=0){const g=new T.Group();g.name=name;g.position.set(x,y,z);g.rotation.y=rot;p?.add(g);return g}

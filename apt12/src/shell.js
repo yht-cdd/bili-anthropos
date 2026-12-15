@@ -34,9 +34,9 @@ function shellWall(root,[axis,at,start,end,t,holes]){
       }
       box(g,frame,x,low+.022,0,w,.044,.054);box(high,frame,x,top-.022,0,w,.044,.054);
       if(win)box(g,'frame',x,1.001,0,w,.026,.035);
-      if(!k)box(high,'glass',x,(top+low)/2,0,w,top-low,.006);
+      if(!k)box(high,frost?'frost':'glass',x,(top+low)/2,0,w,top-low,.006);
       if(k){box(high,'glass',b-w*.24,top/2,0,w*.47,top,.01);box(g,frame,x+.078,1.05,.042,.022,.34,.045)}
-      if(win||slider){
+      if((win&&!(at<1&&x>3.2&&x<6.2))||slider){
         const s=at<1?1:-1;
         box(high,'plinth',x,2.71,.18*s,w+.38,.04,.064);
         for(const d of [-1,1]){

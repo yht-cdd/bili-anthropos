@@ -47,7 +47,8 @@ function vanity(p,x,z,r,w){
 function toilet(p,x,z,r){
   const g=group(p,'WC',x,0,z,r);
   box(g,'white',0,.433,.082,.39,.84,.151,.057);cyl(g,'steel',0,.859,.074,.034,.01);
-  ball(g,'white',0,.216,.367,.191,.221,.288);ball(g,'white',0,.389,.399,.196,.065,.283);
+  cyl(g,'white',0,.102,.337,.161,.201,.144,36).scale.z=1.47;
+  ball(g,'white',0,.242,.367,.191,.208,.288,36);ball(g,'white',0,.389,.399,.196,.065,.283,36);
   ball(g,'white',0,.45,.393,.199,.029,.286);
 }
 function shower(p,x,z,r){

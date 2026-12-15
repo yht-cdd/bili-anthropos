@@ -15,10 +15,10 @@ function living(root){
     pillow(s,'linen',i*.804,.694,-.192,.82,.61,.28,-.13,i*.04,i*.035);
   }
   for(const i of [-1,1])box(s,'linen',1.286*i,.416,.026,.204,.454,.934,.097);
-  pillow(s,'moss',.92,.662,.064,.503,.478,.197,-.24,-.38,.15);
-  pillow(s,'ivory',.614,.669,.191,.451,.446,.169,-.29,-.19,-.23);
-  pillow(s,'rust',-.986,.677,.093,.517,.51,.2,-.21,.45,.16);
-  pillow(s,'taupe',-.785,.598,.324,.449,.34,.158,-.35,.12,-.14);
+  pillow(s,'moss',.92,.658,.029,.503,.478,.197,-.3,-.38,.15);
+  pillow(s,'ivory',.614,.651,.141,.451,.446,.169,-.34,-.19,-.23);
+  pillow(s,'rust',-.986,.654,.035,.517,.51,.2,-.34,.45,.16);
+  pillow(s,'taupe',-.785,.593,.21,.449,.34,.158,-.4,.12,-.14);
   const table=group(g,'Travertine low table',6.84,0,7.53);
   for(const j of [-1,1])box(table,'walnut',0,.192,j*.421,.598,.332,.097,.036);
   box(table,'walnut',0,.35,0,.69,.074,1.357,.035);box(table,'marble',0,.395,0,.706,.026,1.374,.012);
@@ -84,15 +84,17 @@ function bed(root,x,z,dir,w,m,id,master=false){
   }
   pillow(g,m,0,.68,.743,w*.435,.332,.217,-.46,.052,-.066);
   function duvet(mat,z0,z1,lh,dr){
-    grid(g,mat,66,42,(u,v)=>{
-      const t=2*u-1,s=Math.sign(t),a=Math.abs(t),over=Math.max(0,a-.76)/.24,end=dr?Math.max(0,v-.84)/.16:0;
-      const r=.011*Math.sin(36*u+v*10)+.009*Math.sin(61*u-v*4)+.006*Math.sin(47*v+13*u);
-      const dx=w/2*Math.min(a/.76,1)+.079*Math.sin(over*1.53)+r*over;
-      const zz=z0+(z1-z0)*Math.min(v/(dr?.84:1),1)+end*.068+.022*Math.cos(u*12.8)+r;
-      return [s*dx,lh+r+.022*Math.cos(u*24+v*6)*Math.sin(v*3.14)-Math.max(over**1.44,end**1.5)*.322,zz];
+    grid(g,mat,80,48,(u,v)=>{
+      const t=2*u-1,s=Math.sign(t),a=Math.abs(t),over=Math.max(0,a-.75)/.25,end=dr?Math.max(0,v-.8125)/.1875:0;
+      const reach=dr?Math.min(v/.8125,1):v,depth=z0+(z1-z0)*reach;
+      const r=.009*Math.sin(36*u+depth*4)+.006*Math.sin(61*u-depth*4)+.004*Math.sin(17*depth+13*u);
+      const ripple=.013*Math.cos(u*23+depth*4)+.006*Math.sin(32*u+depth*8);
+      const dx=(w/2+.014)*Math.min(a/.75,1)+(dr?.096:.121)*Math.sin(over*1.65)+r*over*.48;
+      const zz=depth+end*.099+(dr?.009:.015)*Math.cos(u*12.8)+r*.37;
+      return [s*dx,lh+r+ripple-Math.max(over**1.5,end**1.5)*.342,zz];
     });
   }
-  duvet('ivory',.67,2.128,.596,true);duvet('linen',.722,1.049,.627,false);duvet(m,1.524,2.062,.624,false);
+  duvet('ivory',.67,2.155,.609,true);duvet('linen',.722,1.049,.627,false);duvet(m,1.524,2.062,.624,false);
   if(master){art(g,-.464,1.954,.131,0,.76,.86,1);art(g,.411,1.964,.131,0,.825,.877,2)}
   else art(g,0,1.879,.123,0,1.031,.805,id);
 }

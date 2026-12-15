@@ -24,7 +24,7 @@ export async function materials(scene,model,renderer){
   }));
   const pano=textures.greenwich_park;pano.mapping=T.EquirectangularReflectionMapping;
   scene.environment=pano;scene.backgroundRotation.y=Math.PI/2;scene.environmentRotation.y=Math.PI/2;
-  scene.backgroundBlurriness=.036;
+  scene.backgroundBlurriness=.026;
   for(const m of Object.values(paint)){
     const key=m.userData.tex;
     if(key){
@@ -43,12 +43,25 @@ export async function materials(scene,model,renderer){
       const light=.76+.71*trans+.26*Math.exp(-Math.min(Math.abs(10-z),z)*.83);
       const socket=(a,b,c,power)=>power*Math.exp(-2.7*((x-a)**2+(z-c)**2+(y-b)**2));
       const warm=socket(6.44,1.88,4.38,.48)+socket(.62,.76,9.39,.62)+socket(.62,.76,6.91,.62)+socket(4.92,1.44,9.2,.6)+socket(10,1.08,7.34,.62)+socket(3.7,1.4,1.56,.32)+socket(5.71,1.4,1.36,.31);
-      const ambient=(.25+.75*ao**1.18)*light;
+      const ambient=(.17+.83*ao**1.45)*light;
       color[j*3]=ambient+warm;color[j*3+1]=ambient*.982+warm*.56;color[j*3+2]=ambient*.953+warm*.27;
     }
     g.setAttribute('color',new T.BufferAttribute(color,3));
   }
   scene.userData.baked=!!valid;
+  const shade=new Uint8Array(64*64*4);
+  for(let i=0;i<64*64;i++){
+    const x=Math.abs(i%64-31.5)/32,z=Math.abs(Math.floor(i/64)-31.5)/32;
+    shade[4*i+3]=Math.round(255*Math.max(0,1-x**3)**2*Math.max(0,1-z**3)**2);
+  }
+  const soft=new T.DataTexture(shade,64,64);soft.magFilter=T.LinearFilter;soft.needsUpdate=true;
+  function contact(x,y,z,w,d,opacity){
+    const s=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:soft,opacity}));
+    s.position.set(x,y,z);s.rotation.x=-Math.PI/2;s.renderOrder=-1;scene.add(s);
+  }
+  for(const [x,z,w,d] of [[5.65,7.83,1.67,3.63],[6.84,7.53,1.25,1.99],[6.07,8.72,1.45,1.46],[10.19,7.86,1.43,2.44],[1.41,8.145,2.99,2.74],[1.4,1.77,2.85,2.23],[10.57,1.77,2.85,2.23]])contact(x,.026,z,w,d,.35);
+  for(const [x,z,w,d] of [[6.44,4.383,3.46,2.23],[8.39,7.78,.97,3.92],[4.46,7.77,.97,3.57],[8.04,9.35,.66,.67],[4.9,9.19,.61,.61],[1.45,6.49,3.26,1.25],[11.55,7.56,.94,4.04],[1.39,3.72,2.86,1.3],[10.64,3.72,2.77,1.3]])contact(x,.005,z,w,d,.28);
+  for(const [x,z,w,d] of [[6.91,7.3,.32,.32],[6.738,7.419,.21,.22],[6.91,7.838,.43,.42],[6.748,7.08,.27,.27]])contact(x,.411,z,w,d,.35);
   const sun=new T.DirectionalLight(),fill=new T.HemisphereLight(0xfffbf5,0xd2c2b2),bounce=new T.DirectionalLight(0xdceafd,1);
   bounce.position.set(-2,3,-6);sun.target.position.set(6,0,5.5);sun.castShadow=true;
   const sc=sun.shadow.camera;Object.assign(sc,{left:-8.5,right:8.5,bottom:-8.5,top:8.5,near:1,far:52});sc.updateProjectionMatrix();
