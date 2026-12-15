@@ -26,7 +26,7 @@ jobs:
           time ./bake
           cp assets/light.bin out/
       - name: Browser proof
-        if: false
+        if: true
         run: |
           npm install --no-save --no-audit --ignore-scripts playwright-core@1.55.0
           node tools/build.mjs
