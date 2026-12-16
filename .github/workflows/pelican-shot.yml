@@ -1,71 +1,27 @@
-name: pelican-shot
-
-# 对 opus-5-5 / astra-6.2 生成的鹈鹕 HTML 做真机截图验收（本地 proot 起不了 Chrome）
-on:
-  workflow_dispatch:
-
+name: Cloud ride proofs
+on: workflow_dispatch
+permissions:
+  contents: read
 jobs:
-  shot:
+  proofs:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: down-sky
     steps:
       - uses: actions/checkout@v4
-      - name: 安装 chromium
-        run: sudo apt-get update -qq && (command -v chromium-browser || sudo apt-get install -y -qq chromium || sudo snap install chromium 2>/dev/null || true); command -v chromium-browser || command -v chromium || ls /usr/bin | grep -i chrom
-      - name: 双帧截图（t=0 与虚拟时间 2s）
-        run: |
-          cd experiments/pelican-test
-          BIN=$(command -v chromium-browser || command -v chromium)
-          "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=900,620 --virtual-time-budget=500 --screenshot=opus-t0.png "file://$PWD/opus55-pelican.html"
-          "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=900,620 --virtual-time-budget=3000 --screenshot=opus-t2.png "file://$PWD/opus55-pelican.html"
-          "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=900,620 --virtual-time-budget=500 --screenshot=astra-t0.png "file://$PWD/astra62-pelican.html"
-          "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=900,620 --virtual-time-budget=3000 --screenshot=astra-t2.png "file://$PWD/astra62-pelican.html"
-          ls -la *.png
-
-      - name: 60s intro 多时点截图
-        run: |
-          cd experiments/pelican-test
-          BIN=$(command -v chromium || command -v chromium-browser)
-          for t in 500 9000 24000 40000 54000; do
-            "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=$t --screenshot=intro-$t.png "file://$PWD/astra-intro-60s.html" 2>/dev/null
-          done
-          ls -la intro-*.png
-
-      - name: 20时代 React 版多时点截图
-        run: |
-          cd experiments/pelican-test
-          BIN=$(command -v chromium || command -v chromium-browser)
-          for t in 6000 18000 36000 54000 60000; do
-            "$BIN" --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,720 --virtual-time-budget=$t --screenshot=p20-$t.png "file://$PWD/pelican20-react.jsx" 2>/dev/null || true
-          done
-          ls -la p20-*.png || true
-      - uses: actions/upload-artifact@v4
         with:
-          name: shots
-          path: |
-            experiments/pelican-test/*.png
-            experiments/pelican-test/intro-*.png
-            experiments/pelican-test/p20-*.png
-
-  render20:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
+          sparse-checkout: down-sky
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: 安装 remotion
-        working-directory: experiments/pelican-test
-        run: |
-          npm init -y >/dev/null
-          npm i --no-audit --no-fund remotion@4.0.547 @remotion/cli@4.0.547 react@18.3.1 react-dom@18.3.1
-      - name: 生成入口并渲染
-        working-directory: experiments/pelican-test
-        run: |
-          cd p20
-          mkdir -p out
-          npx remotion render src/index.jsx PelicanTest out/p20.mp4 --codec=h264 --crf=20 2>&1 | tail -25 || echo RENDER_FAILED
-          ls -la out/ || true
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run proof
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: p20-video, path: experiments/pelican-test/p20/out/, if-no-files-found: warn}
+        with:
+          name: proof
+          path: down-sky/out/
+          retention-days: 2
