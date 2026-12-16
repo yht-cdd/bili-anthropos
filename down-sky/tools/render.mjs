@@ -6,7 +6,7 @@ const [mode='stills',first='0',count='480']=process.argv.slice(2),start=Number(f
 const stills=mode==='stills',frames=stills?[0,47,87,117,120,153,185,224,246,267,302,335,346,389,427,479]:Array.from({length:n+(start+n<480?1:0)},(_,i)=>i+start);
 const before=Date.now(),folder='out';fs.mkdirSync(folder,{recursive:true});
 const serveUrl=await bundle({entryPoint:resolve('src/index.jsx')});
-const chromiumOptions={gl:'angle'},timeoutInMilliseconds=160000;
+const chromiumOptions={gl:'swangle'},timeoutInMilliseconds=160000;
 const browser=await openBrowser('chrome',{chromiumOptions});
 try{
   const base={serveUrl,chromiumOptions,puppeteerInstance:browser,timeoutInMilliseconds,inputProps:{},onBrowserLog:({type,text})=>{if(type==='error'||/THREE|shader error/i.test(text))console.log(type,text)}};
