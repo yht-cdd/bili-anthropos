@@ -363,6 +363,7 @@ export function makeBike(parent) {
     for (let i = 0; i < 2; i++) {
       const a = phase + (i === 0 ? PI : 0);
       pedals[i].position.set(.1 + .265 * cos(a), .67 + .265 * sin(a), .36 * sides[i]);
+      pedals[i].rotation.z = -a;
     }
     const offset = THREE.MathUtils.euclideanModulo(phase * big, pitch);
     for (let i = 0; i < links; i++) {

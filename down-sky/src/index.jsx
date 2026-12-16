@@ -18,8 +18,8 @@ function cloudSprite(){
   const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height);
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
     const u=x/c.width,v=y/c.height,d=4*((u-.5)**2+(v-.5)**2),i=(x+y*c.width)*4;
-    const f=fbm(u*2,v*1.6),l=Math.max(0,v-.25)*.85;
-    im.data.set([255-l*118,246-l*87,220-l*23,Math.min(255,Math.max(0,(.68-d+f-.68)*408))],i);
+    const f=fbm(u*2.8,v*2.4),l=Math.max(0,v-.25)*.85;
+    im.data.set([255-l*118,242-l*87,215-l*23,Math.min(255,Math.max(0,(.81-d+f-.85)*770))],i);
   }
   ctx.putImageData(im,0,0);return c;
 }
@@ -30,7 +30,7 @@ function vapour(ctx,img,q,near){
     const sec=t+Math.max(0,Math.min(5,t-5))*1.62;
     const f=fract(sec*(.19+r*.103)*s+p),size=(910+720*r)*s;
     let x=f*4360-1220,y=(near?1126:931)+264*(a-.5)+Math.sin(t*1.7+i)*72;
-    if(t>=5&&t<10){y=1570-f*1850+635*(a-.5);x=f*3200-640+(p-.5)*1950;}
+    if(t>=5&&t<10){x=f*3200-640+(p-.5)*1300;y=930+1146*Math.pow(Math.abs(x-960)/1200,1.38)+(a-.5)*260+52*Math.sin(4*f+i);}
     if(t>=14){const dir=i%2?1:-1;x=960+dir*(255+f*2150);y+=-206+268*f;}
     ctx.globalAlpha=Math.min(1,Math.min(f,1-f)*7)*(near?.51:.78);
     ctx.drawImage(img,x-.67*size,y-size*.365,1.34*size,size*.73);
@@ -47,8 +47,8 @@ function vapour(ctx,img,q,near){
   }
   ctx.globalCompositeOperation='source-over';
   const sun=ctx.createRadialGradient(-40,540,18,-40,540,1000);
-  sun.addColorStop(0,'rgba(255,228,155,.43)');sun.addColorStop(.58,'rgba(253,171,93,.115)');sun.addColorStop(1,'rgba(255,128,80,0)');
-  ctx.globalAlpha=.83-.51*wind;ctx.fillStyle=sun;ctx.fillRect(0,0,1920,1080);
+  sun.addColorStop(0,'rgba(255,228,155,.39)');sun.addColorStop(.58,'rgba(253,171,93,.072)');sun.addColorStop(1,'rgba(255,128,80,0)');
+  ctx.globalAlpha=.72-.59*wind;ctx.fillStyle=sun;ctx.fillRect(0,0,1920,1080);
   if(cloud>.0001){
     ctx.globalAlpha=cloud;ctx.fillStyle='#fff3dd';ctx.fillRect(0,0,1920,1080);
     ctx.globalAlpha=cloud*.68;ctx.drawImage(img,-560+1000*(t-10),-415-750*(t-10),3150,2000);

@@ -13,9 +13,9 @@ export function shot(t){
   let yaw,elev,dist,focus,roll,plate,scale,x,y,angle,defocus,zoom;
   if(t<5){
     const a=smooth(-.55,4.83,t), fall=smooth(3.54,5.4,t);
-    yaw=mix(-.61,.09,a);elev=.085+.081*sin(t*.85);dist=10.75-4.06*a+.65*fall;
+    yaw=mix(-.61,.09,a);elev=.055+.055*sin(t*.85);dist=10.2-3.56*a+.65*fall;
     focus=[mix(-1.74,-.24,a)-.46*fall,1.83+.087*sin(t*1.3)+.19*fall,0];roll=-.033+.051*a;
-    plate='dawn';scale=1.27-.092*a+.18*fall;x=.088-.156*t/5;y=.049+fall*.089;angle=-.012+.037*fall;defocus=1.25;
+    plate='dawn';scale=1.27-.092*a+.18*fall;x=.088-.156*t/5;y=.105+fall*.06;angle=-.012+.037*fall;defocus=1.25;
   }else if(t<10){
     const a=(t-5)/5,b=smooth(5,9.58,t);
     yaw=.56-1.32*b;elev=.61-.46*b;dist=9.32+2.45*sin(a*PI)-3.32*a;
@@ -24,7 +24,7 @@ export function shot(t){
   }else if(t<14){
     const a=(t-10)/4,b=smooth(10.66,13.93,t);
     yaw=-.28+.344*sin(PI*a);elev=-.177+.2*b;dist=2.44+.422*a+3.47*b;
-    focus=[.038-.46*b,.854+.983*b,0];roll=.079-.128*b;
+    focus=[.038-.46*b,.68+1.157*b,0];roll=.079-.128*b;
     plate='after';scale=1.78-.39*b;x=.22-.349*a;y=-.14+.226*b;angle=.029-.04*b;defocus=5-3.2*b;
   }else{
     const a=(t-14)/6,b=smooth(14.48,19.91,t),s=smooth(14,18.28,t);
@@ -70,8 +70,8 @@ export function build(canvas,w,h){
     const target=v(...focus);camera.position.copy(target).addScaledVector(v(sin(yaw)*cos(elev),sin(elev),cos(yaw)*cos(elev)),dist);
     camera.lookAt(target);camera.rotateZ(roll);camera.updateMatrixWorld();
     sun.set(-.9,.55,-.32).normalize().applyQuaternion(camera.quaternion);
-    key.target.position.copy(anchor.position);key.position.copy(anchor.position).addScaledVector(sun,7);
-    edge.target.position.copy(anchor.position);edge.position.copy(anchor.position).add(v(.27,.67,-1).applyQuaternion(camera.quaternion));
+    const root=v(0,2.48,0).applyQuaternion(anchor.quaternion).add(anchor.position);key.target.position.copy(root);key.position.copy(root).addScaledVector(sun,7);
+    edge.target.position.copy(root);edge.position.copy(root).add(v(.27,.67,-1).applyQuaternion(camera.quaternion));
     renderer.render(scene,camera);
   },dispose(){scene.traverse(m=>{m.geometry?.dispose();if(m.material&&!Array.isArray(m.material))m.material.dispose()});env.dispose();renderer.dispose()}};
 }

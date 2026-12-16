@@ -139,10 +139,9 @@ export function makeBird(parent,sun){
     return (t,wind)=>{
       const p=[V(.065,.344,side*.042),V(.101,.518,side*.06)];
       if(side<0)p.push(V(.16+.07*wind,.718,-.074),V(.205+.106*wind+.029*cos(t*4),.827+.031*sin(t*5),-.115));
-      else for(let i=0;i<=17;i++){
-        const u=i/17;
-        p.push(V(.185+1.074*u,.567+u*.105+(.09+.04*wind)*sin(8.64*u-6.1*t)*Math.min(1,u*4)+.032*sin(t*2+u),.072+.08*u*cos(8*u-3*t)));
-      }
+      else {const s0=V(.185,.567,.072),s1=V(.28,.68,.045),s2=V(.76,.65,.105),s3=V(1.25,.663,.119),s4=V(1.258,.696,.124);
+        for(let i=0;i<=27;i++){const u=i/27, v=1-u, a=(.072+.057*wind)*sin(7.4*u-5.6*t)*sin(PI*u), k=v*v*v;
+          p.push(V(k*s0.x+3*v*v*u*s1.x+3*v*u*u*s2.x+u*u*u*s3.x+s4.x*u*u*u, k*s0.y+3*v*v*u*s1.y+3*v*u*u*s2.y+u*u*u*s3.y+(s4.y-s3.y)*u*u*u+a+.018*sin(t*3-u*6)*sin(PI*u), k*s0.z+3*v*v*u*s1.z+3*v*u*u*s2.z+u*u*u*s3.z));}}
       end.position.copy(p[p.length-1]);curve.geometry.dispose();curve.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(p),56,.03,14,false);
     };
   });
