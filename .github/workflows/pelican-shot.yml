@@ -1,11 +1,24 @@
-name: Cloud ride proofs
+name: Down the Sky · 20 seconds
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  proofs:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        run: |
+          node -e 'const total=480,count=20,base=total/count,buffer=9,parts=[["seam-proof",96,10],...Array.from({length:count},(_,i)=>{const start=i*base;return [String(i).padStart(2,"0"),start+(buffer&&i>0?buffer:0),Math.min((i+1)*base,start+base)]})].map(([id,start,end])=>({id,start,count:end-start}));console.log("matrix="+JSON.stringify({include:parts}))' >> "$GITHUB_OUTPUT"
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     defaults:
       run:
         working-directory: down-sky
@@ -18,10 +31,62 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: node tools/render.mjs stills 0 1
+      - name: Render | ${{ matrix.id }} | ${{ matrix.start }} + ${{ matrix.count }}
+        run: node tools/render.mjs full ${{ matrix.start }} ${{ matrix.count }}
+      - name: Remove discarded overlap; retain continuous proof segment
+        run: |
+          node -e 'const fs=require("fs"),m=JSON.parse(fs.readFileSync("out/timing.json"));const isSeam=process.argv[1]==="seam-proof";for(const f of fs.readdirSync("out")){if(!/^\d{5}\.jpg$/.test(f))continue;const i=+f.slice(0,5);if(i<m.start||(!isSeam&&i>=m.start+m.n))fs.unlinkSync("out/"+f)}' ${{ matrix.id }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
-          name: proof-v2
+          name: film-${{ matrix.id }}
           path: down-sky/out/
           retention-days: 2
+          if-no-files-found: error
+  merge:
+    needs: [plan,frames]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: down-sky
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: down-sky
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: film-*
+          path: collected
+      - run: node tools/merge.mjs
+      - run: node tools/seam.mjs package/final/frames seam-proof 00096 96
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film
+          path: down-sky/package/final/
+          retention-days: 5
+  seam:
+    needs: [merge,frames]
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: down-sky
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd down-sky && npm ci --no-audit --no-fund
+      - name: Render continuous control segment across the first seam
+        run: cd down-sky && node tools/render.mjs seam 92 15
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seam
+          path: down-sky/out/
+          if-no-files-found: error
