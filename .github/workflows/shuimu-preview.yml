@@ -1,0 +1,101 @@
+name: Shuimu preview renders
+run-name: Shuimu previews · ${{ inputs.shots }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: Comma-separated shot keys (e.g. I06,J03,L03)
+        required: true
+        default: I02
+      width:
+        description: Render width in pixels (height = width * 0.5625)
+        required: true
+        default: '1280'
+      samples:
+        description: Cycles max samples override
+        required: true
+        default: '24'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, json
+          shots = [s.strip() for s in os.environ['SHOTS'].split(',') if s.strip()]
+          print('matrix=' + json.dumps(shots))
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shot: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+      WIDTH: ${{ inputs.width }}
+      SAMPLES: ${{ inputs.samples }}
+    steps:
+      - name: Checkout film sources
+        uses: actions/checkout@v4
+        with:
+          repository: FangWHao/Shuimu-Tsinghua
+          ref: main
+          path: film
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install python deps
+        working-directory: film
+        run: pip install -r requirements.txt
+
+      - name: Download Blender 5.3.1
+        run: |
+          df -h /
+          curl --fail --silent --show-error --location --retry 3 --max-time 300 \
+            -o /tmp/blender.tar.xz \
+            https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          mkdir -p /opt/blender
+          tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          rm -f /tmp/blender.tar.xz
+          /opt/blender/blender --version | head -3
+
+      - name: Fetch shot scene
+        working-directory: film
+        run: |
+          python fetch.py --shot "$SHOT" --jobs 4
+          df -h /
+
+      - name: Render preview frame
+        working-directory: film
+        run: |
+          MID=$(python -c "import json;print(json.load(open('film/shotlist/$SHOT.json'))['count']//2)")
+          echo "shot=$SHOT mid=$MID width=$WIDTH samples=$SAMPLES"
+          time /opt/blender/blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+            -P src/tour.py -- "$SHOT" --frames "$MID" --tag preview --device CPU \
+            --width "$WIDTH" --settings "{\"spp\": $SAMPLES}" --overwrite
+          ls -la "build/frames/preview/$SHOT/"
+
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: shuimu-preview-${{ matrix.shot }}
+          path: film/build/frames/preview/${{ matrix.shot }}/*.png
+          if-no-files-found: error
