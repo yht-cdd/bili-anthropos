@@ -6,7 +6,7 @@ on:
       mode:
         description: Output
         type: choice
-        options: [smoke, preview, film]
+        options: [smoke, study, preview, film]
         default: preview
       tag:
         type: string
@@ -45,6 +45,12 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
         run: |
+          if [ "$MODE" = study ]; then
+            /usr/bin/python3 surfaces.py
+            node campus.mjs --study
+            ./film bake 0
+            exit 0
+          fi
           /usr/bin/python3 art.py & art=$!
           /usr/bin/python3 surfaces.py & surface=$!
           if [ -f deskart.py ]; then /usr/bin/python3 deskart.py; fi
@@ -52,13 +58,13 @@ jobs:
           wait $art; wait $surface
           if [ "$MODE" = film ]; then ./film bake 1; else ./film bake 0; fi
       - name: Render camera tests
-        if: inputs.mode == 'preview'
+        if: inputs.mode == 'preview' || inputs.mode == 'study'
         run: |
           mkdir out
           ./film 1024 2 0 84 96 154 210 256 293 325 350 375 408 455 492 539 571
           /usr/bin/python3 finish.py contact
       - uses: actions/upload-artifact@v4
-        if: inputs.mode == 'preview'
+        if: inputs.mode == 'preview' || inputs.mode == 'study'
         with:
           name: rushes
           path: school-evening27/out/
