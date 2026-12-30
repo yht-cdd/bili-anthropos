@@ -36,7 +36,11 @@ def label(file,text,bg,fg,border=None,w=1024,h=328,size=168,face=bold):
     if border:d.rounded_rectangle((12,12,w-13,h-13),12,outline=border,width=5)
     d.text((w/2,h*.48),text,fill=fg,font=ImageFont.truetype(face,size),anchor='mm');im.save(file+'.jpg',quality=96)
 for j in range(4):label('class'+str(j),'高二（%s）班'%(j+2),'#17425b','#f3f6eb','#d9b773',size=146)
-label('banner','欢  度  元  旦     ·     喜  迎  新  年','#a41519','#ffe998','#f3c456',2800,300,182,'brush.ttf')
+ban=Image.new('RGB',(2800,300),'#a01217');db=ImageDraw.Draw(ban)
+db.rounded_rectangle((12,12,2787,287),12,outline='#f4c467',width=5)
+for i,ch in enumerate('欢度元旦喜迎新年'):
+    db.text((1400+(i-3.5)*224+(-52 if i<4 else 52),137),ch,font=ImageFont.truetype('brush.ttf',196),anchor='mm',fill='#ffeaac')
+db.ellipse((1382,135,1418,171),fill='#ffe89c');ban.save('banner.jpg',quality=97)
 label('exit','←  安全出口','#09523e','#c7ffc2','#ddffce',800,270,120)
 label('couple','新  年  快  乐','#b7191d','#ffd889','#ecaa58',992,310,159,'brush.ttf')
 label('paper','福','#c01616','#ffd677','#f3a93c',640,640,492,'brush.ttf')

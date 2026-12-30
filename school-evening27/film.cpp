@@ -94,14 +94,14 @@ V direct(V p,V n,int samples){V a=ambient(p,n)*.38f;
   a+=l.c*(e*(vis/count));
  }return a;
 }
-V diffuse(V p,V n,int N,int seed){V t=normalize(cross(n,abs(n.y)<.82f?V(0,1,0):V(1,0,0))),b=cross(n,t);V sum(0);float ao=0;float phi=randf(seed)*6.2831853f;
+V diffuse(V p,V n,int N,int seed,float &contact){contact=0;V t=normalize(cross(n,abs(n.y)<.82f?V(0,1,0):V(1,0,0))),b=cross(n,t);V sum(0);float ao=0;float phi=randf(seed)*6.2831853f;
  for(int k=0;k<N;k++){
   float a=(k+.5f)/N,l=sqrtf(a);V d=n*sqrtf(1-a)+(t*cosf(phi)+b*sinf(phi))*l;phi+=2.39996323f;
-  auto h=trace(p,d,1,10);V incoming=shadeBake(h,p+d*h.d);sum+=incoming/(1.f+.28f*lum(incoming));ao+=.22f+.78f*(h.d/(h.d+.29f));
+  auto h=trace(p,d,1,10);contact+=.95f/(N*(1.f+17.f*h.d));V incoming=shadeBake(h,p+d*h.d);sum+=incoming/(1.f+.28f*lum(incoming));ao+=.22f+.78f*(h.d/(h.d+.29f));
  }return (sum*.84f+ambient(p,n)*(ao*1.24f))/float(N);}
 void bake(int quality){
  for(int pass=0;pass<3;pass++){
- double start=omp_get_wtime();vector<V> next(field.size());
+ double start=omp_get_wtime();vector<V> next(field.size());vector<float> close(field.size());
  #pragma omp parallel for schedule(dynamic,16)
  for(int i=0;i<(int)ts.size();i++){
   auto&q=ts[i];const M&m=mats[(int)q.m];Grid g=grid[i];if(m.pass==2||m.em>1||length(cross(q.c.p-q.a.p,q.b.p-q.a.p))<1e-10f)continue;
@@ -112,13 +112,13 @@ void bake(int quality){
    u=.998f*u+.00067f;v=.998f*v+.00067f;float w=1-u-v;V n=normalize(q.a.n*w+q.b.n*u+q.c.n*v),p=q.a.p*w+q.b.p*u+q.c.p*v+n*.00048f;
    int idx=g.off+y*g.w+x;
    if(!pass)next[idx]=direct(p,n,far?2:quality?10:4);
-   else{V bounce=diffuse(p,n,far?5:quality?(pass==1?32:24):10,idx+pass*2000031);next[idx]=bounce;}
+   else{V bounce=diffuse(p,n,far?5:quality?(pass==1?32:24):10,idx+pass*2000031,close[idx]);next[idx]=bounce;}
   }
  }
- if(pass==0)field.swap(next);else{static vector<V> key=field;for(int k=0;k<(int)field.size();k++){if(pass==1)field[k]+=next[k];else field[k]=mix(field[k],key[k]+next[k],.59f);}}
+ if(pass==0)field.swap(next);else{static vector<V> key=field;for(int k=0;k<(int)field.size();k++){if(pass==1)field[k]+=next[k];else field[k]=mix(field[k],key[k]+next[k],.59f)*(1.f-.55f*close[k]);}}
  cerr<<"bake pass "<<pass<<" in "<<omp_get_wtime()-start<<"s"<<endl;
  }ofstream out("light.bin",ios::binary);out.write((char*)field.data(),field.size()*sizeof(V));}
-V sky(V d){float t=powf(sat(d.y*2.f),.61f);return mix(V(.063,.098,.204),V(.0021,.0084,.037),t)*(.92f+.08f*sinf(24*d.x+sin(61*d.y)));}
+V sky(V d){float t=powf(sat(d.y*2.f),.61f);return mix(V(.046,.074,.171),V(.0021,.0084,.037),t)*(.92f+.08f*sinf(24*d.x+sin(61*d.y)));}
 V secondary(V p,V d,int mask=3){Hit h=trace(p,d,mask);if(h.id<0)return sky(d);return shadeBake(h,p+d*h.d);}
 struct Pixel{V color,gloss;float depth;};
 Pixel filmRay(V eye,V d){Hit h=trace(eye,d);if(h.id<0)return {sky(d),V(0),h.d};const Tri &q=ts[h.id];const M&m=mats[(int)q.m];float w=1-h.u-h.v;V p=eye+h.d*d,n=normalize(q.a.n*w+q.b.n*h.u+q.c.n*h.v);if(dot(n,d)>0)n=-n;
@@ -179,7 +179,7 @@ void render(int frame,string path,int N){auto c=cams.at(frame);fl=H*.5f/tanf(c.f
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   int at=y*W+x;float z=zbuf[at];V dir=normalize(c.d*fl+c.r*(x+.5f-W*.5f)+c.u*(H*.5f-y-.5f));V v=c.p-old.p+dir*z;float depth=dot(v,c.d);float coc=min(26.f,fl*c.aperture*abs(1/max(.1f,depth)-1/c.focus));float proj=f0/dot(v,old.d);P motion=P(dot(v,old.r)*proj+W*.5f-x-.5f,-dot(v,old.u)*proj+H*.5f-y-.5f)*.39f;if(length(motion)>24)motion=normalize(motion)*24.f;
   V sum=beauty[at];float wt=1;
-  if(coc>.65f||dot(motion,motion)>.6f){int cnt=coc>3?38:coc>1.05f?14:6;float ang=randf(at)*6.283185f;
+  if(coc>.65f||dot(motion,motion)>.6f){int cnt=coc>3?64:coc>1.05f?19:7;float ang=randf(at)*6.283185f;
    for(int i=0;i<cnt;i++){float r=coc*sqrtf((i+.5f)/cnt);ang+=2.39996323f;P xy=P(x,y)+P(cosf(ang),sinf(ang))*r+motion*(fract(i*.61803f+.25f)-.5f);float other=zbuf[clamp((int)(xy.y+.5f),0,H-1)*W+clamp((int)(xy.x+.5f),0,W-1)];if(coc>2&&other<z*.76f&&abs(other-c.focus)<abs(z-c.focus))continue;sum+=sampleAt(beauty,xy.x,xy.y);wt++;}
   }
   V a=glm::max(sum*(c.ev/wt),V(0));lens[at]=a;hi[at]=glm::min(a,V(20))*smooth((peak(a)-.8f)*.91f);

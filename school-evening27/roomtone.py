@@ -35,7 +35,7 @@ def fireworks(t0,vol,p):
         spot((band(len(u),437,56)*.24+band(len(u),2200,420)*.031)*echo*ramp(u*28),t0+rand.uniform(.073,.14),c*.9,vol)
     for j in range(44):
         d=rand.uniform(.058,1.15);v=u[:3600];sx=band(len(v),rand.uniform(1300,5600),490)*np.exp(-v*rand.uniform(68,180));spot(sx,t0+d,np.clip(p+rand.uniform(-.53,.53),-1,1),vol*rand.uniform(.027,.126)*(1-d*.46))
-for ts,gain,p in [(5.9,.009,-.71),(10.1,.015,-.58),(14.4,.031,.32),(16.93,.054,.63),(19.76,.094,.262),(20.648,.063,-.35),(22.192,.104,-.55),(22.97,.078,.14)]:fireworks(ts,gain,p)
+for ts,gain,p in [(5.9,.009,-.71),(10.1,.015,-.58),(14.4,.031,.32),(16.93,.054,.63),(19.76,.094,.262),(20.648,.063,-.35),(22.192,.104,-.55),(22.97,.078,.14),(23.592,.042,-.36)]:fireworks(ts,gain,p)
 a*=np.expand_dims(ramp(t/.51)*ramp((24-t)/.85),1);a=np.tanh(2.22*a);print('Foley peak, rms',np.max(abs(a)),np.sqrt(np.mean(a**2)))
 with wave.open('dusk.wav','wb') as w:
     w.setparams((2,2,R,N,'NONE','NONE'));w.writeframes((a*32767).astype('<i2').tobytes())
