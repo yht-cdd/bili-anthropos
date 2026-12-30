@@ -94,35 +94,41 @@ for(let j=-3;j<=4;j++){
  let center=z+2.47;box(sc,white,-5.66,3.418,center,.189,.174,1.222,.026);box(sc,warm,-5.66,3.319,center,.156,.061,1.179,.027);
  light(sc,-5.66,3.235,center,'#ffe6c3',1.72,.17,.061,1.24,1);
  lantern(sc,-7.075,2.548,z+.19,1.01,3.368);lantern(sc,-4.994,2.787,z+.19,.777,3.368);
- string(sc,[-7.342,2.87,z],[-7.342,2.87,z+4.94],.482,32);string(sc,[-4.614,3.186,z],[-4.614,3.186,z+4.94],.347,28);string(sc,[-7.52,3.194,z+.203],[-4.357,3.194,z+.203],.368,21);
- if(j===1||j===-1||j===3){let pp=group(sc,-5.818,2.917,z+.39,pi);box(pp,red,0,0,0,2.861,.34,.019);plane(pp,art('banner'),0,0,.012,2.856,.333);for(let q of [-1,1])rod(pp,thread,[q*1.35,.17,0],[q*1.35,.58,0],.006)}
+ string(sc,[-7.342,2.87,z],[-7.342,2.87,z+4.94],.482,32);string(sc,[-4.614,3.186,z],[-4.614,3.186,z+4.94],.347,28);string(sc,[-7.52,3.209,z-.29],[-4.357,3.209,z-.29],.166,21);
+ if(j===1||j===-1||j===3){let pp=group(sc,-5.818,2.707,z+.39,pi);box(pp,red,0,0,0,2.861,.34,.019);plane(pp,art('banner'),0,0,.012,2.856,.333);for(let q of [-1,1])rod(pp,thread,[q*1.35,.17,0],[q*1.35,.8,0],.006)}
  if(j===2||j===0){let a=group(sc,-5.235,2.658,z-.088,pi);box(a,rub,0,0,0,.525,.191,.053);plane(a,art('exit',.64),0,0,.03,.508,.17);for(let t of [-1,1])rod(a,iron,[t*.196,.09,0],[t*.196,.64,0],.008)}
 }
 // End of gallery, with a further wing behind the last crossbeam.
 box(sc,plaster,-5.91,1.756,16.4,3.7,3.52,.17);box(sc,plaster,-5.91,1.756,-12.4,3.7,3.52,.17);
+let end=group(sc,-5.928,0,16.279,pi);
+box(end,teal,0,1.68,0,2.92,1.597,.032);for(let i=-1;i<=1;i++)picture(end,['notice','gala','ink'][i+1],i*.91,1.68,.05,.821,1.198,0,brass);string(end,[-1.55,2.711,.152],[1.55,2.711,.152],.272,19);bunch(end,-1.229,2.361,.295);bunch(end,1.229,2.361,.295);
 for(let z of [-10.21,-.65,4.36,9.24,14.19]){bunch(sc,-4.718,2.452,z,.846)}
-for(let z of [-10,-4.9,.15,5.08,10.16]){let p=group(sc,-7.235,0,z);cyl(p,lacquer,0,.177,0,.168,.117,.34);cyl(p,red,0,.33,0,.189,.183,.058);cyl(p,dark,0,.362,0,.158,.158,.028);for(let i=0;i<29;i++){let u=i*2.4;let v=.18+r()*.217,h=.25+r()*.515;let pts=[];for(let k=0;k<7;k++){let t=k/6;pts.push([Math.cos(u)*v*t,.36+h*(1.62*t-t*t),Math.sin(u)*v*t])}tube(p,[teal,mat('leaf'+i,'#437043',.55),teal][i%3],pts,.008+r()*.009,7,4)}}
+let leafColor=[teal,mat('leaf olive','#49663e',.53),mat('leaf jade','#2e5a43',.4),mat('leaf fresh','#737f50',.42)];
+for(let z of [-10,-4.9,.15,5.08,10.16]){let p=group(sc,-7.235,0,z);cyl(p,lacquer,0,.177,0,.168,.117,.34);cyl(p,red,0,.33,0,.189,.183,.058);cyl(p,dark,0,.362,0,.158,.158,.028);for(let i=0;i<29;i++){let u=i*2.4;let v=.18+r()*.217,h=.25+r()*.515;let pts=[];for(let k=0;k<7;k++){let t=k/6;pts.push([Math.cos(u)*v*t,.36+h*(1.62*t-t*t),Math.sin(u)*v*t])}let g=new T.PlaneGeometry(1,1,2,6),attr=g.attributes.position;for(let j=0;j<7;j++)for(let k=0;k<3;k++){let pt=pts[j],w=(k-1)*(.004+.025*Math.sin(j/6*pi));let angle=u+.05*j;attr.setXYZ(j*3+k,pt[0]+w*Math.sin(angle),pt[1]+Math.abs(w)*.44,pt[2]-w*Math.cos(angle))}g.computeVertexNormals();mesh(p,leafColor[i%4],g)}}
 // Opposite classroom blocks: repeated floor bands, warm pockets of light and dark glazing.
 const facade=mat('evening brick','#625951',.94,0,{em:.23}),slab=mat('sill concrete','#938e85',.82,0,{em:.32}),nightWall=mat('cool fill','#344055',.89,0,{em:.31});
-const windows=['#ffe0a1','#ffcf8a','#ffecd0','#b9d9f9','#feb463','#fdeac6','#fff2dd'].map((c,i)=>glow('school-'+i,c,.64+.31*i)),unlit=glow('night blue','#162738',.67);
+const windows=Array.from({length:12},(_,k)=>mat('inner reflection'+k,'#ffffff',.89,0,{tex:'window'+k+'.jpg',em:k<8?.93+(k%4)*.28:.69,pass:1}));
+const distant=Array.from({length:4},(_,j)=>mat('flats'+j,'#ccd6f3',.92,0,{tex:`distant${j}.jpg`,em:.91,pass:1}));
 function wing(x,z,a,num=14,roof=4.65){let base=group(sc,x,roof,z,a);box(base,facade,0,-9.5,-2.583,num*3.84,18.94,4.4);box(base,slab,0,.063,-.72,num*3.84+.64,.126,1.95);
  for(let i=0;i<num;i++){
   let cx=(i-(num-1)*.5)*3.84;box(base,slab,cx-1.84,-9.52,-.113,.179,19,.721);
   for(let j=0;j<5;j++){
-   let cy=-1.92-j*3.72;let on=r()>.39;let m=on?windows[Math.floor(7*r())]:unlit;box(base,nightWall,cx,cy,-.241,3.24,2.36,.16);for(let l=-1;l<=1;l++){let x1=cx+l*.984;plane(base,l===1&&r()<.186?unlit:m,x1,cy,-.148,.913,1.635);plane(base,m,x1,cy+1.035,-.148,.92,.318);if(r()<.48)box(base,nightWall,x1+.205,cy,-.08,.076,1.663,.067)}
-   box(base,slab,cx,cy-1.325,.092,3.84,.119,.883);box(base,slab,cx,cy-1.58,.452,3.84,.428,.129);if(on){box(base,warm,cx-.246,cy+1.32,.082,1.01,.055,.126);}
+   let cy=-1.92-j*3.72;let on=r()>.39;let m=windows[on?Math.floor(8*r()):8+Math.floor(4*r())];box(base,nightWall,cx,cy,-.241,3.24,2.36,.16);for(let l=-1;l<=1;l++){let x1=cx+l*.984;plane(base,l===1&&r()<.186?windows[10]:m,x1,cy,-.148,.913,1.635);plane(base,m,x1,cy+1.035,-.148,.92,.318);box(base,iron,x1,cy+.153,-.095,.029,1.329,.03);if(r()<.48)box(base,nightWall,x1+.205,cy,-.08,.076,1.663,.067)}
+   for(let y of [-.58,-.94])box(base,gate,cx,cy+y,.635,3.881,.036,.033);for(let k=0;k<11;k++)box(base,gate,cx-1.75+k*.348,cy-.971,.635,.022,.756,.029);
+   if(j<2&&i%2===1){rod(base,dark,[cx+.69,cy+1.79,.58],[cx+.69,cy+1.06,.58],.012,4);ball(base,lanternM,cx+.69,cy+.865,.58,.213,.218,.213,10);cyl(base,cordGold,cx+.69,cy+.532,.58,.026,.034,.21,5)}
+   box(base,slab,cx,cy-1.325,.092,3.84,.119,.883);box(base,slab,cx,cy-1.58,.452,3.84,.428,.129);if(on){box(base,warm,cx-.246,cy+1.32,.082,1.01,.044,.126);}
   }
  }
 }
 wing(-37,2,pi/2,19,3.122);wing(-20,27,pi,9,6.64);wing(-19,-26,0,9,3.28);wing(36,2,-pi/2,13,4.1);
 // Water tanks, secluded rooftop pinnacles, far skyline, courtyard trees and pool lights.
 for(let j=0;j<46;j++){
- let x=-63-r()*23,z=-75+j*3.58,h=r()*8.54;box(sc,nightWall,x,h*.5,z,4.16,h+3,3.41);if(r()>.76)ball(sc,ruby,x,h+1.62,z,.086,.09,.084,6);
+ let x=-63-r()*23,z=-75+j*3.58,h=r()*8.54;box(sc,distant[j%4],x,h*.5-3.6,z,4.16,h+8.7,3.41);if(r()>.76)ball(sc,ruby,x,h+.84,z,.086,.09,.084,6);
 }
 for(let j=0;j<8;j++){let z=-29+j*7.922;box(sc,slab,-39.2,3.702,z,2.1,1.358,1.682);rod(sc,iron,[-38,3.22,z],[-38,5.51,z],.033);}
 box(sc,nightWall,-21,-11.64,0,40,.16,58);
-const leaves=['#0c1a20','#172a2a','#223833','#17302b','#16252a'].map((c,i)=>glow('trees'+i,c,.52));
-for(let j=0;j<22;j++){let x=-10-r()*19,z=r()*46-23,y=-3.95+r()*3.11;for(let k=0;k<26;k++){let a=r()*2*pi,l=r()*2.7,h=y+r()*1.95-l*.6;let v=mesh(sc,leaves[k%5],new T.IcosahedronGeometry(.86+r()*.775,0),x+Math.sin(a)*l,h,z+Math.cos(a)*l);v.rotation.set(r()*pi,r(),r()*pi);v.scale.y=.72}if(j%2===0){rod(sc,iron,[x,-11,z],[x,-3.992,z],.075);ball(sc,sun,x,-3.84,z,.242,.254,.242)}}
+const crowns=Array.from({length:5},(_,k)=>mat('canopy'+k,'#d4e2f0',.9,0,{mode:'crown',tex:`crown${k}.jpg`,em:1.08,pass:1}));
+for(let j=0;j<25;j++){let x=-13.72-r()*18,z=r()*53-26,y=-4.65+r()*2.72;let w=5.48+r()*4.55;for(let k=0;k<2;k++)plane(sc,crowns[(j+k)%5],x-k*.467,y+.44*k,z+.37*k,w*(.87+r()*.29),w,pi/2+(k===0?-.66:.71)+r()*.31);if(j%3===0){rod(sc,iron,[x,-11,z],[x,-3.992,z],.075);ball(sc,sun,x,-3.84,z,.242,.254,.242)}}
 // Cross-cuttings of foil left on the tile.
 for(let i=0;i<380;i++){let x=r()*11.12-7.35,z=r()*8.74-4.16;if(x< -4.19)z+=r()*6;if(x> -2.1&&x<1.47&&r()<.65)continue;let o=box(sc,[red,gold,verm,white,brass][i%5],x,.002,z,.009+r()*.01,.0025,.022+r()*.023);o.rotation.y=r()*pi}
 exportScene(sc,cameraPath());

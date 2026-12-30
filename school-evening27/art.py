@@ -79,6 +79,12 @@ def strip(d, pts, widths, color):
 
 @lru_cache(maxsize=48)
 def font(name, size):
+    if name in (SANS, BOLD):
+        # Noto CJK bundles JP, KR and SC in that order.
+        try:
+            return ImageFont.truetype(name, size, index=2)
+        except OSError:
+            pass
     return ImageFont.truetype(name, size)
 
 
@@ -633,3 +639,197 @@ def notice():
         text(im, explanation, 324, y+79, 44, (57, 73, 70), SANS, True, 1050)
     school(d, w, h)
     return paper(im)
+
+
+# Mountain scroll: receding ink washes, broken rock strokes and moss dots.
+# Empty paper between successive slopes forms the mist.
+def deposit(im, mask, color, y=0):
+    w, h = mask.size
+    im.paste(color, (0, y, w, y+h), mask)
+
+
+def mountains(im, anchors, depth, value, tint, rugged=1, detail=True):
+    w, h = im.size
+    x = np.arange(w, dtype=np.float32)
+    line = np.interp(x, *zip(*anchors)).astype(np.float32)
+    for scale, strength in [(52, 20), (18, 8), (7, 4.2), (2.3, 1.8)]:
+        line += field(w, 1, scale, 1)[0]*strength*rugged
+    top = max(0, int(line.min())-65)
+    ny = min(h-top, int(line.max()+1.32*depth)-top)
+    y = np.arange(top, top+ny, dtype=np.float32)[:, None]
+    # Slow sideways drift and narrow dragged filaments in the wet wash.
+    drift = field(w, ny, 105, 135)*24 + field(w, ny, 27, 62)*4.0
+    ix = np.clip(np.rint(x + drift + (y-top)*.17), 0, w-1).astype(np.int32)
+    z = (y-line)/depth
+    grain = field(w, ny, 12, 27)*.077 + field(w, ny, 2)*.052
+    folds = (field(w, ny, 44, 148)*.20 + field(w, ny, 8, 85)*.106 +
+             field(w, ny, 2, 33)*.068)[np.arange(ny)[:, None], ix]
+    wet = field(w, ny, 130, 37)
+    haze = np.clip(1.08 - z + .13*wet + .105*field(w, ny, 227, 81), 0, 1)
+    body = np.clip((y-line + 3 + 2.2*field(w, ny, 6))/7, 0, 1)
+    body *= np.clip(.71 + folds + grain + .13*field(w, ny, 78, 76), .06, 1.15)*haze
+    # A darker granulated tide line where the brush first touched the paper.
+    body += .22*np.exp(-np.abs(y-line)/5)
+    m = rgb(value*body)
+    deposit(im, m.filter(ImageFilter.GaussianBlur(3.3)), tint, top)
+    deposit(im, m.point(lambda x: x*.58), tint, top)
+    if not detail:
+        return line
+    d = ImageDraw.Draw(im, 'RGBA')
+    # Broken axe-cut strokes start on projecting rock faces, not in the sky.
+    for _ in range(195):
+        xx = R.randrange(w)
+        yy = line[xx].item() + U(2, .42*depth)
+        length = depth*U(.062, .48)
+        sign = 1 if line[min(w-1, xx+33)] > line[max(0, xx-33)] else -1
+        vx = sign*length*U(.13, .72)
+        for _ in range(R.randint(2, 7)):
+            ox, oy = U(-15, 15), U(0, length*.25)
+            q = []
+            for j in range(R.randint(5, 12)):
+                t = j/11
+                a = xx + ox + vx*(t + .085*sin(9*t)) + U(-2, 2)
+                b = yy + oy + length*t + U(-2, 2)
+                if 0 <= a < w and b >= line[int(a)]-2:
+                    q.append((a, b))
+            if len(q) > 2:
+                widths = [U(1, 6.8)*(1-.86*j/len(q)) for j in range(len(q))]
+                strip(d, q, widths, tint+(round(value*U(.041, .225)),))
+    for _ in range(124):
+        xx = R.randrange(w)
+        yy = line[xx].item() + U(2, 55)
+        for _ in range(R.randint(4, 18)):
+            a, b = xx+R.gauss(0, 13), yy+R.gauss(0, 6)
+            r = U(.8, 4.9)
+            ellipse(d, a, b, r, r*U(.49, 1.22), tint+(round(value*U(.21, .72)),))
+    return line
+
+
+def pine(d, x, y, size, lean, ink):
+    # Crooked trunk with horizontal boughs. Radiating dry strokes are grouped
+    # into flat pads rather than forming a triangular fir silhouette.
+    q = [(x, y)]
+    for j in range(1, 11):
+        t = j/10
+        q.append((x + size*(lean*t + .061*sin(t*8) + U(-.018, .018)),
+                  y - size*(t + U(-.019, .019))))
+    strip(d, q, [max(1, size*.072*(1-.95*j/10)*U(.71, 1.09)) for j in range(11)], ink)
+    if size > 125:
+        for _ in range(6):
+            f = U(-.026, .026)
+            d.line([(a+size*f*(1-j/11), b) for j, (a, b) in enumerate(q[:8])],
+                   (216, 211, 189, R.randint(48, 130)), R.randint(1, 3))
+    for j in range(4, 11):
+        u, v = q[j]
+        side = -1 if j % 2 else 1
+        span = size*U(.28, .47)*(1.33-j*.086)
+        if j == 10:
+            span *= .35
+        endx, endy = u + side*span, v - U(.04, .15)*size
+        bough = curve((u, v), (u+side*span*.32, v+size*.06, endx, v, endx, endy), steps=9)
+        strip(d, bough, [max(1, size*.024*(1-.91*k/9)) for k in range(10)], ink)
+        for k in (4, 7, 9):
+            a, b = bough[k]
+            m, n = a + U(-.11, .11)*size, b - U(.014, .099)*size
+            d.line([(a, b), (m, n)], ink, max(1, int(size*.009)))
+            radius = size*U(.067, .135)
+            for _ in range(9 if size < 125 else 22):
+                dx = U(-1, 1)
+                px, py = m+dx*radius, n+(dx*dx*.19 + U(-.21, .16))*radius
+                ellipse(d, px, py, radius*U(.09, .32), radius*U(.061, .21),
+                        ink+(R.randint(96, 218),))
+                if size > 125:
+                    for _ in range(10):
+                        angle = U(-pi, 0)
+                        length = radius*U(.13, .58)
+                        d.line([(px, py), (px+length*cos(angle), py+length*sin(angle)*.69)],
+                               ink+(R.randint(121, 224),), R.randint(1, 2))
+
+
+def cottage(d, x, y, s, color):
+    def p(q):
+        return local(q, x, y, s)
+    d.polygon(p([(-65, 0), (-65, -55), (50, -63), (74, -50), (74, 2)]), (237, 234, 217))
+    d.polygon(p([(47, 0), (47, -64), (74, -50), (74, 2)]), (174, 181, 165))
+    d.line(p([(-65, 0), (-65, -54), (46, -58), (46, 0), (74, 2), (74, -50)]), color, 2)
+    roof = curve((-89, -59), (-80, -45, -50, -73, -48, -84), (2, -82, 37, -81, 57, -87),
+                 (58, -77, 73, -56, 93, -61), (77, -46, 60, -53, 53, -64),
+                 (41, -45, -84, -39, -89, -59), steps=14)
+    d.polygon(p(roof), color)
+    for i in (-51, -20, 9):
+        t = 0 if i == -20 else -21
+        d.polygon(p([(i, -41), (i+17, -41), (i+17, t), (i, t)]), color)
+    for i in range(6):
+        d.line(p([(-44+16*i, -79), (-59+16*i, -55)]), (209, 205, 185, 79), 2)
+
+
+def ink():
+    seed(3)
+    w, h = PRINT
+    im = Image.new('RGB', PRINT, (240, 235, 217))
+    d = ImageDraw.Draw(im, 'RGBA')
+    # Dilute cinnabar; the reserved area on the right is for two vertical lines.
+    m = Image.new('L', PRINT)
+    ellipse(ImageDraw.Draw(m), 682, 440, 101, 101, 169)
+    deposit(im, m.filter(ImageFilter.GaussianBlur(2.7)), (208, 89, 62))
+    mountains(im, [(0, 713), (190, 590), (357, 722), (562, 609), (664, 652), (795, 573),
+                   (942, 838), (1105, 1116), (1290, 1190), (1519, 960)],
+              605, 64, (87, 119, 119), .69, False)
+    mountains(im, [(0, 896), (198, 687), (296, 710), (457, 890), (632, 759), (809, 951),
+                   (902, 847), (1020, 1119), (1350, 1287), (1519, 1158)],
+              495, 86, (80, 105, 103), .85, False)
+    mountains(im, [(0, 786), (99, 663), (169, 700), (268, 481), (351, 513), (408, 759),
+                   (461, 705), (533, 943), (653, 1005), (691, 1173), (808, 1237),
+                   (1041, 1354), (1251, 1152), (1317, 1200), (1519, 1030)],
+              632, 155, (44, 68, 70), 1.06)
+    for i in range(33):
+        x = U(379, 410)
+        pts = curve((x, U(759, 795)), (x+5, 865, x-32, 916, x-22, 956),
+                    (x-18, 1029, x-73, 1115, x-67, U(1145, 1228)))
+        d.line(pts, (244, 242, 223, R.randint(24, 96)), R.randint(1, 4))
+    for x, y, s in [(26, 789, 50), (102, 666, 42), (284, 524, 47), (318, 532, 62),
+                    (447, 769, 36), (462, 742, 47), (496, 838, 65), (567, 996, 42)]:
+        pine(d, x, y, s, U(-.5, .5), (67, 84, 77))
+    mountains(im, [(0, 1179), (173, 1212), (373, 1410), (657, 1454), (811, 1381),
+                   (986, 1280), (1089, 1326), (1314, 1224), (1432, 1059), (1519, 1089)],
+              387, 135, (47, 78, 75), .97)
+    for i in range(405):
+        x, y = U(0, w), U(1570, 2122)
+        length = R.expovariate(.019)
+        d.line((x, y, x+length, y+U(-2, 2)), (53, 83, 79, R.randint(13, 65)), R.randint(1, 2))
+    line = mountains(im, [(0, 1262), (114, 1287), (312, 1473), (471, 1463), (612, 1513),
+                          (784, 1631), (1050, 1694), (1194, 1577), (1519, 1521)],
+                     151, 182, (37, 65, 62), .54)
+    for i in range(64):
+        x = R.choice([R.randint(2, 310), R.randint(563, 757), R.randint(1200, 1516)])
+        pine(d, x, float(line[x])+U(5, 47), R.uniform(30, 99), U(-.4, .4),
+             R.choice([(49, 75, 66), (69, 91, 80), (90, 109, 96)]))
+    cottage(d, 513, 1494, .85, (60, 75, 69))
+    cottage(d, 368, 1481, 1.04, (43, 62, 59))
+    for x in (201, 254, 299, 431, 572):
+        pine(d, x, 1524, U(83, 142), U(-.45, .53), (49, 71, 63))
+    # Foreground headland, with the river bending back into the blank paper.
+    mountains(im, [(0, 2071), (159, 2025), (261, 2098), (415, 2213), (684, 2162),
+                   (810, 1988), (977, 1923), (1130, 1806), (1367, 1752), (1519, 1630)],
+              652, 227, (29, 53, 51), 1.12)
+    for x, y, k, lean in [(1315, 1804, 271, -.14), (1482, 1772, 300, .11),
+                          (1204, 1878, 457, -.49), (1005, 1989, 213, -.76),
+                          (142, 2104, 200, .54), (4, 2100, 295, .12)]:
+        pine(d, x, y, k, lean, (28, 48, 44))
+    for x, y, size, tilt in [(448, 353, .74, -.07), (492, 315, .68, .19), (530, 345, .42, .03),
+                             (539, 291, .47, -.2), (570, 303, .29, .03), (604, 278, .30, -.31)]:
+        bird(d, x, y, size, tilt, (59, 71, 62))
+    for string, x, start in [('欲穷千里目', 1280, 213), ('更上一层楼', 1058, 320)]:
+        for i, ch in enumerate(string):
+            m = glyph(ch, BRUSH, 340)
+            scale = min(154/m.width, 152/m.height, .61)
+            m = m.resize((round(m.width*scale), round(m.height*scale)), Image.Resampling.LANCZOS)
+            m = m.rotate(U(-3, 3), Image.Resampling.BICUBIC, expand=True)
+            stamp(im, m, x + U(-6, 6), start+165*i+U(-5, 5), (39, 46, 41))
+    return paper(im, True)
+
+
+if __name__ == '__main__':
+    for filename, paint in [('board.jpg', blackboard), ('gala.jpg', gala),
+                            ('notice.jpg', notice), ('ink.jpg', ink)]:
+        paint().save(filename, 'JPEG', quality=96, subsampling=0)

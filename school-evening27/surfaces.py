@@ -51,3 +51,54 @@ d.ellipse((244,244,268,268),'#b5351f');im.save('clock.jpg',quality=97)
 # A silk shade has a brighter paper centre, dark folded outer ribs and slender golden rings.
 w,h=512,512;y,x=np.mgrid[:h,:w];v=np.sin(y*math.pi/h)**.68*(.94+.06*np.cos(x*.393))*(.91+.09*np.cos(y*.26))+noise(w,h,2)*.022
 lamp=np.stack([117+138*v,14+53*v**2,4+10*v],2);lamp[(abs(y-42)<3)|(abs(y-470)<3)]=[255,152,39];save(lamp,'silk')
+# Backlit winter camphor crowns; a high-value neutral key encodes cutouts for rays.
+for ver in range(5):
+    n=1536;im=Image.new('RGB',(n,n),'white');d=ImageDraw.Draw(im)
+    def branch(x,y,a,l,t,deep):
+        pts=[(x,y)];orig=a
+        for k in range(4):
+            a+=r.uniform(-.16,.16);x+=math.sin(a)*l/4;y-=math.cos(a)*l/4;pts.append((x,y))
+        c=r.choice(['#0a111c','#151824','#101620','#131723'])
+        d.line(pts,fill=c,width=max(1,int(t)),joint='curve')
+        if deep>0:
+            for k in range(2 if r.random()<.67 else 3):
+                u,v=pts[r.choice([3,4,4])] if k>0 else pts[4]
+                direction=a*.84+([-.38,.43,.01][k])*r.uniform(.44,1.6)+r.uniform(-.25,.25)
+                if abs(u-768)>628:direction*=.43
+                branch(u,v,direction,l*r.uniform(.584,.77),t*r.uniform(.51,.76),deep-1)
+        else:
+            value=r.uniform(.62,1.13);rr=r.randrange(29,81)
+            for q in range(rr):
+                u=x+r.gauss(0,21);v=y+r.gauss(0,16);sz=r.uniform(3,11);b=r.random()*math.pi;k=value*r.uniform(.68,1.13)
+                col=tuple(int(i*k) for i in r.choice([(12,28,32),(11,20,28),(26,42,46),(18,32,33),(11,22,28),(8,21,25),(37,47,45)]))
+                if r.random()<.023:col=(54,57,44)
+                dx=sz*math.cos(b);dy=sz*math.sin(b);d.polygon([(u-dx,v-dy),(u+.442*dy,v-.442*dx),(u+dx,v+dy),(u-.43*dy,v+.43*dx)],col)
+    for a in [-1.19,-.81,-.45,.09,.553,.916,1.15]:branch(768+r.randrange(-63,64),1350+r.randrange(-76,108),a,r.uniform(174,277),r.uniform(19,31),6)
+    d.polygon([(719,1536),(750,1010),(798,1145),(832,1536)],fill='#10151e');im.save('crown%d.jpg'%ver,quality=95,subsampling=0)
+# The distant glazing: slatted curtains, luminous tubes and silhouettes in the empty rooms.
+for j in range(12):
+    w=336;h=568;bright=j<8
+    color=[(234,212,176),(180,198,208),(235,191,125),(176,183,196),(243,216,174),(235,222,188),(210,194,184),(221,170,102),(31,47,65),(21,32,46),(45,57,73),(26,32,47)][j]
+    im=Image.new('RGB',(w,h),color);d=ImageDraw.Draw(im)
+    if bright:
+        d.polygon([(0,0),(336,0),(336,104),(0,175)],tuple(int(c*.67) for c in color))
+        for pos in [106,175]:d.line([(-25,pos),(336,pos-58)],fill=(255,255,250),width=13)
+        if j%2==0:d.rectangle((65,292,336,454),fill=(77,80,72))
+        d.rectangle((0,445,336,568),fill=tuple(int(c*.57) for c in color))
+        for k in range(9):
+            x=r.randint(-50,299);y=r.randint(476,535);d.rectangle((x,y,x+89,y+23),fill=(83,70,56));d.rectangle((x+6,y+19,x+82,y+56),fill=(62,53,52))
+    else:
+        d.polygon([(0,230),(208,132),(336,162),(336,412),(76,438),(0,328)],tuple(int(c*.71) for c in color))
+        for i in range(6):d.rectangle((r.randint(0,w-48),r.randint(180,329),w,372),fill=tuple(int(c*.61) for c in color))
+    for x in range(r.choice([0,0,50,85,183,291,326]),350,12):
+        v=.46+.28*math.sin(x*.13)+.19*r.random();d.polygon([(x,0),(x+13,0),(x+4,492),(x-12,495)],fill=tuple(int(c*v) for c in color))
+    a=np.array(im.filter(ImageFilter.GaussianBlur(2.5))).astype('float32');a*=np.linspace(1.04,.73,h)[:,None,None];a+=noise(w,h,9)[:,:,None]*2
+    save(a,'window%d'%j)
+# Flush rooftop and apartment blocks only seen at twilight distance.
+for k in range(4):
+    im=Image.new('RGB',(360,744),(23,31,48));d=ImageDraw.Draw(im)
+    for i in range(18):
+        for j in range(9):
+            if r.random()>.31:continue
+            x=10+j*39;y=15+i*40;c=r.choice(['#2b394f','#43495a','#64584d','#302f32','#586477','#cc9766','#464956','#282f44','#2e3749']);d.rectangle((x,y,x+14,y+13),fill=c)
+    im.save('distant%d.jpg'%k,quality=92)

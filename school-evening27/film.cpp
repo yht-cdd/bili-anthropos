@@ -30,7 +30,7 @@ struct Grid{int off,w,h;};
 vector<Tri> ts;vector<Grid> grid;vector<M> mats;vector<L> lights;vector<Cam> cams;vector<V> field;
 RTCDevice dev; RTCScene scene;vector<int> ids[3];
 struct Hit{int id;float d,u,v;};
-inline Hit trace(V p,V d,int mask=7,float dist=300.f){
+inline Hit firstRay(V p,V d,int mask,float dist){
  RTCRayHit h;h.ray={p.x,p.y,p.z,.00025f,d.x,d.y,d.z,0,dist,(unsigned)mask,0,0};h.hit.geomID=RTC_INVALID_GEOMETRY_ID;
  #if RTC_VERSION_MAJOR>=4
  rtcIntersect1(scene,&h);
@@ -38,6 +38,17 @@ inline Hit trace(V p,V d,int mask=7,float dist=300.f){
  RTCIntersectContext ctx;rtcInitIntersectContext(&ctx);rtcIntersect1(scene,&ctx,&h);
  #endif
  if(h.hit.geomID==RTC_INVALID_GEOMETRY_ID)return {-1,dist,0,0};return {ids[h.hit.geomID][h.hit.primID],h.ray.tfar,h.hit.u,h.hit.v};
+}
+inline Hit trace(V p,V d,int mask=7,float dist=300.f){
+ float travel=0;
+ for(int l=0;l<32;l++){
+  Hit h=firstRay(p+travel*d,d,mask,dist-travel);if(h.id<0)return {-1,dist,0,0};h.d+=travel;
+  const Tri &q=ts[h.id];const M&m=mats[(int)q.m];if(m.mode!=5)return h;
+  P uv=q.a.uv*(1-h.u-h.v)+q.b.uv*h.u+q.c.uv*h.v;
+  if(m.tex->sample(uv).b<.155f)return h;
+  travel=h.d+.0012f;if(travel>=dist)break;
+ }
+ return {-1,dist,0,0};
 }
 inline bool visible(V p,V delta){RTCRay r={p.x,p.y,p.z,.00012f,delta.x,delta.y,delta.z,0,.9998f,1,0,0};
  #if RTC_VERSION_MAJOR>=4
@@ -48,13 +59,13 @@ inline bool visible(V p,V delta){RTCRay r={p.x,p.y,p.z,.00012f,delta.x,delta.y,d
  return r.tfar>=0;}
 inline V albedo(const M &m,V p,V n,P uv){if(!m.tex)return m.col;
  switch(m.mode){case 1:uv=P(p.x*.8f,p.z*.89f+p.y*.9f);break;case 2:uv=P(p.x,p.z)/3.2f;break;case 3:uv=abs(n.y)>.6f?P(p.x,p.z)*.44f:P(p.x+p.z,p.y)*.55f;break;case 4:uv=P(p.z,p.x+p.y)*.75f;break;default:uv=glm::clamp(uv,P(.0009),P(.9991));}
- return m.col*m.tex->sample(uv);
+ V value=m.tex->sample(uv);if(m.mode==5)value=glm::min(value,V(.046,.058,.067));return m.col*value;
 }
 inline V lookup(int i,float u,float v){Grid g=grid[i];const V*f=field.data()+g.off;if(g.w==1&&g.h==1)return *f;float x=sat(u)*(g.w-1),y=sat(v)*(g.h-1);int a=(int)x,b=(int)y,A=min(a+1,g.w-1),B=min(b+1,g.h-1);return mix(mix(f[b*g.w+a],f[b*g.w+A],x-a),mix(f[B*g.w+a],f[B*g.w+A],x-a),y-b);}
 inline V shadeBake(Hit h,V p){if(h.id<0)return V(.02,.043,.105);const Tri&q=ts[h.id];const M&m=mats[(int)q.m];float w=1-h.u-h.v;return albedo(m,p,q.a.n,q.a.uv*w+q.b.uv*h.u+q.c.uv*h.v)*(lookup(h.id,h.u,h.v)*(1-m.metal*.78f)+V(m.em));}
 void load(){
  int total,nm,nl,nc;ifstream f("scene.txt");if(!(f>>total>>nm>>nl>>nc))throw runtime_error("scene.txt");mats.resize(nm);lights.resize(nl);cams.resize(nc);map<string,Tex*> textures;
- for(auto&m:mats){string mode,file;f>>m.col>>m.rough>>m.metal>>m.em>>m.pass>>m.mirror>>mode>>file;if(file!="-"){if(!textures.count(file))textures[file]=new Tex(file);m.tex=textures[file];}m.mode=mode=="wood"?1:mode=="floor"?2:mode=="wall"?3:mode=="woodZ"?4:0;}
+ for(auto&m:mats){string mode,file;f>>m.col>>m.rough>>m.metal>>m.em>>m.pass>>m.mirror>>mode>>file;if(file!="-"){if(!textures.count(file))textures[file]=new Tex(file);m.tex=textures[file];}m.mode=mode=="wood"?1:mode=="floor"?2:mode=="wall"?3:mode=="woodZ"?4:mode=="crown"?5:0;}
  for(auto &l:lights)f>>l.p>>l.c>>l.size>>l.down;
  for(auto &c:cams)f>>c.p>>c.d>>c.r>>c.u>>c.fov>>c.focus>>c.aperture>>c.ev>>c.t;
  if(!f)throw runtime_error("scene parse error");ts.resize(total);ifstream bin("model.bin",ios::binary);bin.read((char*)ts.data(),total*100);if(!bin)throw runtime_error("model length");
@@ -107,13 +118,13 @@ void bake(int quality){
  if(pass==0)field.swap(next);else{static vector<V> key=field;for(int k=0;k<(int)field.size();k++){if(pass==1)field[k]+=next[k];else field[k]=mix(field[k],key[k]+next[k],.59f);}}
  cerr<<"bake pass "<<pass<<" in "<<omp_get_wtime()-start<<"s"<<endl;
  }ofstream out("light.bin",ios::binary);out.write((char*)field.data(),field.size()*sizeof(V));}
-V sky(V d){float t=powf(sat(d.y*2.f),.61f);return mix(V(.132,.196,.33),V(.009,.025,.083),t)*(.92f+.08f*sinf(24*d.x+sin(61*d.y)));}
+V sky(V d){float t=powf(sat(d.y*2.f),.61f);return mix(V(.063,.098,.204),V(.0021,.0084,.037),t)*(.92f+.08f*sinf(24*d.x+sin(61*d.y)));}
 V secondary(V p,V d,int mask=3){Hit h=trace(p,d,mask);if(h.id<0)return sky(d);return shadeBake(h,p+d*h.d);}
 struct Pixel{V color,gloss;float depth;};
 Pixel filmRay(V eye,V d){Hit h=trace(eye,d);if(h.id<0)return {sky(d),V(0),h.d};const Tri &q=ts[h.id];const M&m=mats[(int)q.m];float w=1-h.u-h.v;V p=eye+h.d*d,n=normalize(q.a.n*w+q.b.n*h.u+q.c.n*h.v);if(dot(n,d)>0)n=-n;
  V r=reflect(d,n);float cosa=sat(-dot(n,d));float fres=powf(1.f-cosa,5.f);P uv=q.a.uv*w+q.b.uv*h.u+q.c.uv*h.v;V base=albedo(m,p,n,uv);V lit=lookup(h.id,h.u,h.v),g(0);V out=base*(lit*(1-.84f*m.metal)+V(m.em));
  if(m.pass==2){float f=.096f+.82f*fres;V a=secondary(p,d),b=secondary(p,r);return {mix(a*base,b,f)+V(.006,.01,.017),V(0),h.d};}
- if(m.em>1.0f)return {out,g,h.d};
+ if(m.em>1.0f||m.mode==5)return {out,g,h.d};
  V F=mix(V(.043f),base,m.metal);F=F+(1.f-F)*fres;
  if(m.mirror>0.f){V s=secondary(p+n*.00048f,r);V val=F*m.mirror;V refl=s*val;out*=1.f-val*.6f;if(m.rough>.195f){g=refl;}else out+=refl;}
  if(m.rough<.74f&&p.x> -9.5f&&abs(p.z)<14){
@@ -160,7 +171,8 @@ void render(int frame,string path,int N){auto c=cams.at(frame);fl=H*.5f/tanf(c.f
  auto haze=blur(g,max(1,W/290),2);
  #pragma omp parallel for
  for(int i=0;i<W*H;i++)beauty[i]+=mix(g[i],haze[i],.865f);
- burst(beauty,c,V(-73,16,42),16.7f,8,V(1,.19,.074),830);burst(beauty,c,V(-78,20,22),19.52f,9,V(1,.13,.075),318);burst(beauty,c,V(-71,13,9),20.44f,7,V(1,.56,.19),2500);burst(beauty,c,V(-81,25,-9),21.94f,10,V(1,.22,.056),580);burst(beauty,c,V(-72,18,10),22.74f,9,V(1,.53,.19),1890);
+ burst(beauty,c,V(-79,15,52),16.7f,8,V(1,.19,.074),830);burst(beauty,c,V(-78,20,22),19.52f,9,V(1,.13,.075),318);burst(beauty,c,V(-71,13,9),20.44f,7,V(1,.56,.19),2500);burst(beauty,c,V(-81,21,-11),21.94f,12,V(1,.22,.056),580);burst(beauty,c,V(-72,16,12),22.74f,10,V(1,.53,.19),1890);
+ burst(beauty,c,V(-76,24,27),23.36f,7.7f,V(1,.29,.07),7190);
  // Lens circle, shutter travel and highlight glow are resolved in scene-linear space.
  Image lens(W*H),hi(W*H);Cam old=frame&&frame!=96?cams[frame-1]:c;float f0=H*.5f/tanf(old.fov*PI/360.f);
  #pragma omp parallel for schedule(dynamic,8)
