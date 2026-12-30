@@ -1,0 +1,131 @@
+name: Evening school film | Three.js
+run-name: '${{ inputs.tag }} / ${{ inputs.mode }}'
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Output
+        type: choice
+        options: [smoke, preview, film]
+        default: preview
+      tag:
+        type: string
+        default: evening
+permissions:
+  contents: read
+jobs:
+  set:
+    name: Prepare film set
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total: ${{ steps.plan.outputs.total }}
+    defaults:
+      run:
+        working-directory: school-evening27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: school-evening27
+          persist-credentials: false
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libembree-dev libglm-dev libjpeg-dev fonts-noto-cjk python3-pil python3-numpy
+      - name: Build offline film backend
+        run: |
+          g++ -std=c++17 -O3 -ffast-math -march=x86-64-v3 -fopenmp film.cpp -o film $(ldconfig -p | awk '/libembree[34]\.so /{print $NF; exit}') -ljpeg
+          mkdir -p libs
+          ldd ./film | awk '/libembree|libtbb/{print $3}' | xargs -I{} cp -L {} libs/
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/MaShanZheng-Regular.ttf -o brush.ttf
+          npm install --no-audit --no-fund --ignore-scripts three@0.180.0
+      - name: Build stage and lighting maps
+        if: inputs.mode != 'smoke'
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          /usr/bin/python3 art.py & art=$!
+          /usr/bin/python3 surfaces.py & surface=$!
+          if [ -f deskart.py ]; then /usr/bin/python3 deskart.py; fi
+          node campus.mjs
+          wait $art; wait $surface
+          if [ "$MODE" = film ]; then ./film bake 1; else ./film bake 0; fi
+      - name: Render camera tests
+        if: inputs.mode == 'preview'
+        run: |
+          mkdir out
+          ./film 1024 2 0 84 96 154 210 256 293 325 350 375 408 455 492 539 571
+          /usr/bin/python3 finish.py contact
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'preview'
+        with:
+          name: rushes
+          path: school-evening27/out/
+          retention-days: 2
+      - name: Plan matrix and package frozen set
+        if: inputs.mode == 'film'
+        id: plan
+        run: |
+          python3 finish.py plan >> "$GITHUB_OUTPUT"
+          tar cf stage.tar film libs/ scene.txt light.bin model.bin *.jpg
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'film'
+        with:
+          name: frozen
+          path: school-evening27/stage.tar
+          compression-level: 2
+          retention-days: 1
+  render:
+    name: 'Camera ${{ matrix.shard }}'
+    if: inputs.mode == 'film'
+    needs: set
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.set.outputs.matrix) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen
+      - name: Render frames
+        run: |
+          tar xf stage.tar
+          mkdir out
+          export LD_LIBRARY_PATH="$PWD/libs"
+          s=${{ matrix.start }}; stop=$((s+${{ matrix.count }}-1))
+          if [ $stop -lt $(( ${{ needs.set.outputs.total }} - 1 )) ]; then stop=$((stop+1)); fi
+          ./film 1920 4 $(seq "$s" "$stop")
+          if [ $stop -lt $((s+${{ matrix.count }})) ]; then :; else k=$(printf '%05d' "$stop"); cp "out/$k.jpg" out/reference.jpg; unlink "out/$k.jpg"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: out/
+          retention-days: 1
+          compression-level: 0
+  master:
+    needs: [set, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: school-evening27
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+      - name: Verify boundaries and encode master
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil python3-numpy
+          /usr/bin/python3 school-evening27/finish.py merge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master
+          path: out/
+          compression-level: 0
+          retention-days: 7
